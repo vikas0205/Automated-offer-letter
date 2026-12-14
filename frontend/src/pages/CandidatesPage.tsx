@@ -91,7 +91,7 @@ export function CandidatesPage() {
     queryFn: async () => (await departmentApi.listDesignations(activeDeptId)).data.data,
   });
 
-  const { data: candidatesPage, isLoading } = useQuery({
+  const { data: candidatesPage, isLoading, isError, error } = useQuery({
     queryKey: ['candidates', { archived, departmentId, statusFilter, search, page }],
     queryFn: async () =>
       (
@@ -278,7 +278,10 @@ export function CandidatesPage() {
               {isLoading && (
                 <tr><td colSpan={7} className="p-8 text-center text-xs text-slate-400">Loading candidates...</td></tr>
               )}
-              {!isLoading && (candidatesPage?.content || []).length === 0 && (
+              {!isLoading && isError && (
+                <tr><td colSpan={7} className="p-8 text-center text-xs text-red-600">{getErrorMessage(error)}</td></tr>
+              )}
+              {!isLoading && !isError && (candidatesPage?.content || []).length === 0 && (
                 <tr><td colSpan={7} className="p-8 text-center text-xs text-slate-400">No candidates found matching filters.</td></tr>
               )}
               {(candidatesPage?.content || []).map((c) => {

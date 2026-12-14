@@ -10,12 +10,16 @@ import com.nexacraft.hr.department.DepartmentRepository;
 import com.nexacraft.hr.offer.OfferLetter;
 import com.nexacraft.hr.offer.OfferLetterRepository;
 import com.nexacraft.hr.security.UserPrincipal;
+import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
@@ -89,10 +93,32 @@ public class EmployeeService {
     public PageResponse<EmployeeDto> list(Long departmentId, String status, String search, int page, int size, UserPrincipal principal) {
         Long scoped = resolveScopedDept(departmentId, principal);
         String st = (status == null || status.isBlank()) ? null : status.trim();
-        String q = (search == null || search.isBlank()) ? null : search.trim();
+        String q = (search == null || search.isBlank()) ? null : search.trim().toLowerCase();
+
+        Specification<Employee> spec = (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            if (scoped != null) {
+                predicates.add(cb.equal(root.get("department").get("id"), scoped));
+            }
+            if (st != null) {
+                predicates.add(cb.equal(root.get("employmentStatus"), st));
+            }
+            if (q != null) {
+                String pattern = "%" + q + "%";
+                predicates.add(cb.or(
+                        cb.like(cb.lower(root.get("fullName")), pattern),
+                        cb.like(cb.lower(root.get("employeeCode")), pattern),
+                        cb.like(cb.lower(root.get("email")), pattern)
+                ));
+            }
+            return cb.and(predicates.toArray(Predicate[]::new));
+        };
+
         return PageResponse.from(
-                employeeRepository.search(scoped, st, q, PageRequest.of(page, Math.min(size, 100)))
-                        .map(EmployeeDto::from)
+                employeeRepository.findAll(
+                        spec,
+                        PageRequest.of(page, Math.min(size, 100), Sort.by(Sort.Direction.DESC, "createdAt"))
+                ).map(EmployeeDto::from)
         );
     }
 

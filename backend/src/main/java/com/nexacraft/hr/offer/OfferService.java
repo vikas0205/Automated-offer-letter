@@ -23,10 +23,13 @@ import com.nexacraft.hr.notification.NotificationService;
 import com.nexacraft.hr.security.UserPrincipal;
 import com.nexacraft.hr.template.OfferLetterTemplate;
 import com.nexacraft.hr.template.OfferLetterTemplateRepository;
+import jakarta.persistence.criteria.Predicate;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -185,10 +188,36 @@ public class OfferService {
     public PageResponse<OfferDto> list(Long departmentId, String status, Long candidateId, String search, int page, int size, UserPrincipal principal) {
         Long scopedDeptId = resolveScopedDept(departmentId, principal);
         String st = (status == null || status.isBlank()) ? null : status.trim();
-        String q = (search == null || search.isBlank()) ? null : search.trim();
+        String q = (search == null || search.isBlank()) ? null : search.trim().toLowerCase();
+
+        Specification<OfferLetter> spec = (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            if (scopedDeptId != null) {
+                predicates.add(cb.equal(root.get("department").get("id"), scopedDeptId));
+            }
+            if (st != null) {
+                predicates.add(cb.equal(root.get("status"), st));
+            }
+            if (candidateId != null) {
+                predicates.add(cb.equal(root.get("candidate").get("id"), candidateId));
+            }
+            if (q != null) {
+                String pattern = "%" + q + "%";
+                var candJoin = root.join("candidate");
+                predicates.add(cb.or(
+                        cb.like(cb.lower(root.get("offerNumber")), pattern),
+                        cb.like(cb.lower(candJoin.get("fullName")), pattern),
+                        cb.like(cb.lower(candJoin.get("email")), pattern)
+                ));
+            }
+            return cb.and(predicates.toArray(Predicate[]::new));
+        };
+
         return PageResponse.from(
-                offerRepository.search(scopedDeptId, st, candidateId, q, PageRequest.of(page, Math.min(size, 100)))
-                        .map(this::toDto)
+                offerRepository.findAll(
+                        spec,
+                        PageRequest.of(page, Math.min(size, 100), Sort.by(Sort.Direction.DESC, "createdAt"))
+                ).map(this::toDto)
         );
     }
 

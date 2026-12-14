@@ -407,11 +407,34 @@ class NexacraftHrIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.offerNumber").value(org.hamcrest.Matchers.startsWith("NC-TEL-")));
 
-        // Verify real DB Dashboard Summary & Reports
+        // Verify real DB Dashboard Summary, Specification search endpoints & Reports
         mockMvc.perform(get("/api/dashboard/summary").header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.statistics.totalCandidates").value(3))
                 .andExpect(jsonPath("$.data.statistics.totalEmployees").value(1));
+
+        mockMvc.perform(get("/api/candidates?archived=false&size=50").header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.totalElements").value(3));
+        mockMvc.perform(get("/api/candidates?archived=false&search=Priya&status=OFFER_DRAFTED")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.totalElements").value(1));
+
+        mockMvc.perform(get("/api/offers?size=50").header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.totalElements").value(3));
+        mockMvc.perform(get("/api/offers?search=Priya").header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.totalElements").value(1));
+
+        mockMvc.perform(get("/api/employees?size=50").header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.totalElements").value(1));
+
+        mockMvc.perform(get("/api/audit-logs?size=50").header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.totalElements").isNumber());
 
         mockMvc.perform(get("/api/reports/recruitment/export?format=xlsx").header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isOk());

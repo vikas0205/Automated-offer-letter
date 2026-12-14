@@ -13,11 +13,14 @@ import com.nexacraft.hr.department.Designation;
 import com.nexacraft.hr.department.DesignationRepository;
 import com.nexacraft.hr.notification.NotificationService;
 import com.nexacraft.hr.security.UserPrincipal;
+import jakarta.persistence.criteria.Predicate;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -169,8 +172,42 @@ public class CandidateService {
     ) {
         Long scopedDeptId = resolveScopedDepartmentId(departmentId, principal);
         String st = (status == null || status.isBlank()) ? null : status.trim();
-        String q = (search == null || search.isBlank()) ? null : search.trim();
-        var result = candidateRepository.search(archived, scopedDeptId, designationId, st, fromDate, toDate, q, PageRequest.of(page, Math.min(size, 100)));
+        String q = (search == null || search.isBlank()) ? null : search.trim().toLowerCase();
+
+        Specification<Candidate> spec = (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            predicates.add(cb.equal(root.get("archived"), archived));
+            if (scopedDeptId != null) {
+                predicates.add(cb.equal(root.get("department").get("id"), scopedDeptId));
+            }
+            if (designationId != null) {
+                predicates.add(cb.equal(root.get("designation").get("id"), designationId));
+            }
+            if (st != null) {
+                predicates.add(cb.equal(root.get("status"), st));
+            }
+            if (fromDate != null) {
+                predicates.add(cb.greaterThanOrEqualTo(root.get("registrationDate"), fromDate));
+            }
+            if (toDate != null) {
+                predicates.add(cb.lessThanOrEqualTo(root.get("registrationDate"), toDate));
+            }
+            if (q != null) {
+                String pattern = "%" + q + "%";
+                predicates.add(cb.or(
+                        cb.like(cb.lower(root.get("fullName")), pattern),
+                        cb.like(cb.lower(root.get("email")), pattern),
+                        cb.like(cb.lower(root.get("phone")), pattern),
+                        cb.like(cb.lower(root.get("candidateCode")), pattern)
+                ));
+            }
+            return cb.and(predicates.toArray(Predicate[]::new));
+        };
+
+        var result = candidateRepository.findAll(
+                spec,
+                PageRequest.of(page, Math.min(size, 100), Sort.by(Sort.Direction.DESC, "createdAt"))
+        );
         return PageResponse.from(result.map(this::toDto));
     }
 
