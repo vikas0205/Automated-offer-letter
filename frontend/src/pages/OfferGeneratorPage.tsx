@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
   FileText,
@@ -15,6 +15,9 @@ import {
   Calculator,
   ChevronRight,
   ChevronLeft,
+  Search,
+  X,
+  UserPlus,
 } from 'lucide-react';
 import {
   candidateApi,
@@ -48,6 +51,7 @@ const STEPS = [
 export function OfferGeneratorPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const qc = useQueryClient();
   const editOfferId = searchParams.get('offerId') ? Number(searchParams.get('offerId')) : null;
   const initDeptId = searchParams.get('departmentId') ? Number(searchParams.get('departmentId')) : 0;
   const initCandidateId = searchParams.get('candidateId') ? Number(searchParams.get('candidateId')) : 0;
@@ -57,6 +61,11 @@ export function OfferGeneratorPage() {
   const [designationId, setDesignationId] = useState<string>('');
   const [customDesignation, setCustomDesignation] = useState('');
   const [candidateId, setCandidateId] = useState<number>(initCandidateId);
+  const [candidateSearch, setCandidateSearch] = useState('');
+  const [candidateDropdownOpen, setCandidateDropdownOpen] = useState(false);
+  const [quickAddOpen, setQuickAddOpen] = useState(false);
+  const [quickEmail, setQuickEmail] = useState('');
+  const [quickPhone, setQuickPhone] = useState('');
   const [templateId, setTemplateId] = useState<number | undefined>();
 
   // Employment details
@@ -340,6 +349,51 @@ export function OfferGeneratorPage() {
 
   const theme = getDepartmentTheme(activeDept?.code);
   const candidates = candidatesPage?.content || [];
+  const selectedCandidate = candidates.find((c) => c.id === candidateId) || null;
+  const filteredCandidates = candidates.filter((c) => {
+    const q = candidateSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      c.fullName.toLowerCase().includes(q) ||
+      c.candidateCode.toLowerCase().includes(q) ||
+      c.email.toLowerCase().includes(q) ||
+      c.phone.toLowerCase().includes(q)
+    );
+  });
+
+  useEffect(() => {
+    if (selectedCandidate && !candidateDropdownOpen) {
+      setCandidateSearch(`${selectedCandidate.fullName} (${selectedCandidate.candidateCode})`);
+    }
+  }, [selectedCandidate, candidateDropdownOpen]);
+
+  const quickRegisterMut = useMutation({
+    mutationFn: () =>
+      candidateApi.create({
+        fullName: candidateSearch.trim(),
+        email: quickEmail.trim(),
+        phone: quickPhone.trim(),
+        departmentId,
+        designationId: designationId ? Number(designationId) : null,
+        customDesignation: customDesignation || null,
+        employmentPreference: employmentType,
+        workMode,
+        status: 'SELECTED',
+      }),
+    onSuccess: (res) => {
+      const created = res.data.data;
+      toast.success(`Registered & selected ${created.fullName} (${created.candidateCode})`);
+      setCandidateId(created.id);
+      setCandidateSearch(`${created.fullName} (${created.candidateCode})`);
+      setQuickAddOpen(false);
+      setQuickEmail('');
+      setQuickPhone('');
+      setCandidateDropdownOpen(false);
+      qc.invalidateQueries({ queryKey: ['candidates-for-offer', departmentId] });
+      qc.invalidateQueries({ queryKey: ['candidates'] });
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
 
   return (
     <div className="space-y-5">
@@ -470,16 +524,133 @@ export function OfferGeneratorPage() {
           <CardHeader><CardTitle>Step 3 &amp; 4: Candidate &amp; Employment Configuration</CardTitle></CardHeader>
           <CardContent className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <Label>Select Candidate *</Label>
-                <Select value={candidateId || ''} onChange={(e) => setCandidateId(Number(e.target.value))}>
-                  <option value="">-- Choose Candidate --</option>
-                  {candidates.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.candidateCode} — {c.fullName} ({c.status})
-                    </option>
-                  ))}
-                </Select>
+              <div className="relative">
+                <Label>Select or Enter Candidate Name *</Label>
+                <div className="relative mt-1">
+                  <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400 pointer-events-none" />
+                  <Input
+                    value={candidateSearch}
+                    onFocus={() => {
+                      setCandidateDropdownOpen(true);
+                      if (selectedCandidate && candidateSearch.includes(selectedCandidate.candidateCode)) {
+                        setCandidateSearch(selectedCandidate.fullName);
+                      }
+                    }}
+                    onChange={(e) => {
+                      setCandidateSearch(e.target.value);
+                      setCandidateDropdownOpen(true);
+                      if (candidateId) setCandidateId(0);
+                    }}
+                    placeholder="Type candidate name, email, or NEX ID..."
+                    className="pl-9 pr-9"
+                  />
+                  {(candidateSearch || candidateId > 0) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCandidateId(0);
+                        setCandidateSearch('');
+                        setQuickAddOpen(false);
+                        setCandidateDropdownOpen(true);
+                      }}
+                      className="absolute right-2.5 top-2 text-slate-400 hover:text-slate-600"
+                      title="Clear candidate"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+
+                {selectedCandidate && !candidateDropdownOpen && (
+                  <div className="mt-1.5 text-[11px] text-emerald-700 font-medium">
+                    Selected: {selectedCandidate.candidateCode} — {selectedCandidate.fullName} ({selectedCandidate.email})
+                  </div>
+                )}
+
+                {candidateDropdownOpen && (
+                  <div className="absolute z-30 mt-1 w-full rounded-lg border border-slate-200 bg-white shadow-lg max-h-64 overflow-y-auto">
+                    {filteredCandidates.map((c) => (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onClick={() => {
+                          setCandidateId(c.id);
+                          setCandidateSearch(`${c.fullName} (${c.candidateCode})`);
+                          setCandidateDropdownOpen(false);
+                          setQuickAddOpen(false);
+                        }}
+                        className="w-full text-left px-3 py-2 text-xs hover:bg-blue-50 border-b border-slate-100 last:border-b-0 flex items-center justify-between"
+                      >
+                        <div>
+                          <div className="font-semibold text-slate-900">{c.fullName}</div>
+                          <div className="text-slate-500">{c.candidateCode} • {c.email} • {c.phone}</div>
+                        </div>
+                        <Badge className="bg-slate-100 text-slate-700">{c.status}</Badge>
+                      </button>
+                    ))}
+                    {filteredCandidates.length === 0 && (
+                      <div className="px-3 py-2 text-xs text-slate-500">
+                        No matching candidate in {activeDept?.name || 'this department'}.
+                      </div>
+                    )}
+                    {candidateSearch.trim().length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setQuickAddOpen(true);
+                          setCandidateDropdownOpen(false);
+                        }}
+                        className="w-full text-left px-3 py-2.5 text-xs font-semibold text-blue-800 bg-blue-50 hover:bg-blue-100 flex items-center gap-2 border-t border-blue-200"
+                      >
+                        <UserPlus className="h-3.5 w-3.5" />
+                        Register &amp; Select &ldquo;{candidateSearch.trim()}&rdquo;
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setCandidateDropdownOpen(false)}
+                      className="w-full text-center py-1.5 text-[11px] text-slate-400 hover:bg-slate-50 border-t border-slate-100"
+                    >
+                      Close list
+                    </button>
+                  </div>
+                )}
+
+                {quickAddOpen && !candidateId && (
+                  <div className="mt-2 rounded-lg border border-blue-200 bg-blue-50/60 p-3 space-y-2">
+                    <div className="text-xs font-bold text-blue-900">
+                      Quick Register Candidate: {candidateSearch.trim()}
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <Input
+                        type="email"
+                        placeholder="Candidate Email *"
+                        value={quickEmail}
+                        onChange={(e) => setQuickEmail(e.target.value)}
+                        className="h-8 text-xs bg-white"
+                      />
+                      <Input
+                        placeholder="Candidate Phone *"
+                        value={quickPhone}
+                        onChange={(e) => setQuickPhone(e.target.value)}
+                        className="h-8 text-xs bg-white"
+                      />
+                    </div>
+                    <div className="flex gap-2 justify-end">
+                      <Button type="button" size="sm" variant="outline" onClick={() => setQuickAddOpen(false)}>
+                        Cancel
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        disabled={!candidateSearch.trim() || !quickEmail.trim() || !quickPhone.trim() || quickRegisterMut.isPending}
+                        onClick={() => quickRegisterMut.mutate()}
+                      >
+                        {quickRegisterMut.isPending ? 'Saving...' : 'Save & Select'}
+                      </Button>
+                    </div>
+                  </div>
+                )}
               </div>
               <div>
                 <Label>Employment Type</Label>
