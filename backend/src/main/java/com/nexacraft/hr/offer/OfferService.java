@@ -506,7 +506,7 @@ public class OfferService {
 
     public Resource downloadPdf(Long id, UserPrincipal principal, String baseApiUrl) {
         OfferLetter o = findScoped(id, principal);
-        if (o.getPdfPath() == null || o.getPdfPath().isBlank()) {
+        if (!fileStorageService.exists(o.getPdfPath())) {
             regenerateFiles(o, baseApiUrl);
             offerRepository.save(o);
         }
@@ -515,7 +515,7 @@ public class OfferService {
 
     public Resource downloadDocx(Long id, UserPrincipal principal, String baseApiUrl) {
         OfferLetter o = findScoped(id, principal);
-        if (o.getDocxPath() == null || o.getDocxPath().isBlank()) {
+        if (!fileStorageService.exists(o.getDocxPath())) {
             regenerateFiles(o, baseApiUrl);
             offerRepository.save(o);
         }

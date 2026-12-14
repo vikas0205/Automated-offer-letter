@@ -92,6 +92,15 @@ public class FileStorageService {
         }
     }
 
+    public boolean exists(String relativePath) {
+        if (relativePath == null || relativePath.isBlank()) return false;
+        try {
+            return Files.exists(resolveSafe(relativePath));
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     public Resource loadAsResource(String relativePath) {
         try {
             Path resolved = resolveSafe(relativePath);

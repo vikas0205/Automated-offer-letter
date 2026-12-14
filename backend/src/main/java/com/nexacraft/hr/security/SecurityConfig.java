@@ -56,6 +56,7 @@ public class SecurityConfig {
                     "/api/auth/forgot-password",
                     "/api/auth/reset-password",
                     "/api/company/branding-asset/**",
+                    "/actuator/health/**",
                     "/actuator/health",
                     "/swagger-ui/**",
                     "/swagger-ui.html",

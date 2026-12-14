@@ -1,0 +1,21 @@
+# Build stage
+FROM maven:3.9.9-eclipse-temurin-21-alpine AS build
+WORKDIR /app
+
+COPY pom.xml .
+RUN mvn -B dependency:go-offline
+
+COPY src ./src
+RUN mvn -B package -DskipTests
+
+# Runtime stage
+FROM eclipse-temurin:21-jre-alpine
+WORKDIR /app
+
+RUN mkdir -p /app/storage/uploads /app/storage/documents /app/storage/branding
+COPY --from=build /app/target/*.jar app.jar
+
+ENV PORT=80
+EXPOSE 80
+
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75.0", "-jar", "app.jar"]
