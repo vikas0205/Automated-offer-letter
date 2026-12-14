@@ -1,0 +1,120 @@
+package com.nexacraft.hr.company;
+
+import com.nexacraft.hr.common.Exceptions;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.UrlResource;
+import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
+import java.nio.file.*;
+import java.util.Set;
+import java.util.UUID;
+
+@Service
+public class FileStorageService {
+    private static final Set<String> ALLOWED_EXTENSIONS = Set.of(
+            "pdf", "doc", "docx", "png", "jpg", "jpeg", "webp"
+    );
+    private static final Set<String> IMAGE_EXTENSIONS = Set.of("png", "jpg", "jpeg", "webp");
+
+    private final Path baseDir;
+
+    public FileStorageService(@Value("${app.storage.base-dir:./storage}") String baseDirStr) {
+        this.baseDir = Paths.get(baseDirStr).toAbsolutePath().normalize();
+        try {
+            Files.createDirectories(this.baseDir.resolve("uploads"));
+            Files.createDirectories(this.baseDir.resolve("branding"));
+            Files.createDirectories(this.baseDir.resolve("documents"));
+        } catch (IOException e) {
+            throw new IllegalStateException("Could not initialize storage directories", e);
+        }
+    }
+
+    public String storeUploadedFile(MultipartFile file, String subFolder, boolean imagesOnly) {
+        if (file == null || file.isEmpty()) {
+            throw new Exceptions.BadRequestException("File is required and cannot be empty");
+        }
+        String original = file.getOriginalFilename() != null ? file.getOriginalFilename() : "file";
+        String ext = getExtension(original).toLowerCase();
+        if (imagesOnly && !IMAGE_EXTENSIONS.contains(ext)) {
+            throw new Exceptions.BadRequestException("Only PNG, JPG, JPEG, or WEBP image files are allowed");
+        }
+        if (!ALLOWED_EXTENSIONS.contains(ext)) {
+            throw new Exceptions.BadRequestException("Unsupported file type: ." + ext);
+        }
+
+        String safeFolder = subFolder.replaceAll("[^a-zA-Z0-9_-]", "");
+        Path dir = baseDir.resolve(safeFolder).normalize();
+        if (!dir.startsWith(baseDir)) {
+            throw new Exceptions.BadRequestException("Invalid storage path");
+        }
+        try {
+            Files.createDirectories(dir);
+            String storedName = UUID.randomUUID() + "." + ext;
+            Path target = dir.resolve(storedName).normalize();
+            if (!target.startsWith(dir)) {
+                throw new Exceptions.BadRequestException("Invalid target filename");
+            }
+            Files.copy(file.getInputStream(), target, StandardCopyOption.REPLACE_EXISTING);
+            return safeFolder + "/" + storedName;
+        } catch (IOException e) {
+            throw new RuntimeException("Failed to store uploaded file", e);
+        }
+    }
+
+    public String storeGeneratedBytes(byte[] bytes, String subFolder, String filename) {
+        String safeFolder = subFolder.replaceAll("[^a-zA-Z0-9_-]", "");
+        String safeName = filename.replaceAll("[^a-zA-Z0-9._-]", "_");
+        Path dir = baseDir.resolve(safeFolder).normalize();
+        try {
+            Files.createDirectories(dir);
+            Path target = dir.resolve(safeName).normalize();
+            if (!target.startsWith(dir)) {
+                throw new Exceptions.BadRequestException("Invalid target path");
+            }
+            Files.write(target, bytes, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
+            return safeFolder + "/" + safeName;
+        } catch (IOException e) {
+            throw new RuntimeException("Failed to write generated document", e);
+        }
+    }
+
+    public byte[] readBytes(String relativePath) {
+        if (relativePath == null || relativePath.isBlank()) return null;
+        try {
+            Path resolved = resolveSafe(relativePath);
+            if (!Files.exists(resolved)) return null;
+            return Files.readAllBytes(resolved);
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    public Resource loadAsResource(String relativePath) {
+        try {
+            Path resolved = resolveSafe(relativePath);
+            Resource res = new UrlResource(resolved.toUri());
+            if (!res.exists() || !res.isReadable()) {
+                throw new Exceptions.ResourceNotFoundException("File not found: " + relativePath);
+            }
+            return res;
+        } catch (IOException e) {
+            throw new Exceptions.ResourceNotFoundException("File not found: " + relativePath);
+        }
+    }
+
+    private Path resolveSafe(String relativePath) {
+        Path resolved = baseDir.resolve(relativePath).normalize();
+        if (!resolved.startsWith(baseDir)) {
+            throw new Exceptions.BadRequestException("Invalid file path traversal attempt");
+        }
+        return resolved;
+    }
+
+    private String getExtension(String name) {
+        int idx = name.lastIndexOf('.');
+        return idx >= 0 ? name.substring(idx + 1) : "";
+    }
+}

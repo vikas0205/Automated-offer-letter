@@ -1,0 +1,54 @@
+services:
+  - type: web
+    name: nexacraft-hr-backend
+    runtime: docker
+    plan: free
+    region: oregon
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: DB_HOST
+        fromDatabase:
+          name: nexacraft-hr-postgres
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: nexacraft-hr-postgres
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: nexacraft-hr-postgres
+          property: database
+      - key: DB_USERNAME
+        fromDatabase:
+          name: nexacraft-hr-postgres
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: nexacraft-hr-postgres
+          property: password
+      - key: DB_SSL_MODE
+        value: require
+      - key: JWT_SECRET
+        generateValue: true
+      - key: BOOTSTRAP_ADMIN_EMAIL
+        value: admin@nexacraft.com
+      - key: BOOTSTRAP_ADMIN_PASSWORD
+        generateValue: true
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://nexacraft-hr-suite.vercel.app
+      - key: SWAGGER_ENABLED
+        value: "true"
+      - key: OPENAPI_ENABLED
+        value: "true"
+
+databases:
+  - name: nexacraft-hr-postgres
+    plan: free
+    region: oregon
+    databaseName: nexacraft_hr
+    user: nexacraft_hr
+    postgresMajorVersion: "16"
