@@ -72,7 +72,7 @@ export function OfferGeneratorPage() {
   const [employmentType, setEmploymentType] = useState('Full-Time');
   const [workMode, setWorkMode] = useState('Hybrid');
   const [joiningDate, setJoiningDate] = useState('');
-  const [workLocation, setWorkLocation] = useState('Bengaluru / Remote');
+  const [workLocation, setWorkLocation] = useState('Chennimalai / Erode / Remote');
   const [workingDays, setWorkingDays] = useState('5 Days (Monday - Friday)');
   const [workingHours, setWorkingHours] = useState('9:30 AM - 6:30 PM IST');
   const [reportingManager, setReportingManager] = useState('');
@@ -89,10 +89,11 @@ export function OfferGeneratorPage() {
     structureName: 'Standard Package',
     compensationType: 'ANNUAL_CTC',
     currency: 'INR',
-    monthlySalary: 45000,
-    annualCtc: 540000,
+    monthlySalary: 15000,
+    annualCtc: 240000,
     monthlyStipend: null,
     hourlyRate: null,
+    salaryRange: '',
     commissionPercentage: null,
     conversionCalculationMethod: 'FINAL_SLAB_RATE_ALL',
     paymentFrequency: 'MONTHLY',
@@ -110,6 +111,8 @@ export function OfferGeneratorPage() {
     showLogo: true,
     showSignature: true,
     showSeal: true,
+    hrContactsText:
+      "SRIDHAR - Founder's Office Associated\nJEEVANPRASATH M - Assistant HR Manager\nCONTACT NUMBER: 7871797667\nCONTACT NUMBER: 7339346465",
   });
 
   // Preview state
@@ -656,6 +659,7 @@ export function OfferGeneratorPage() {
                 <Label>Employment Type</Label>
                 <Select value={employmentType} onChange={(e) => setEmploymentType(e.target.value)}>
                   <option value="Full-Time">Full-Time</option>
+                  <option value="Full-Time and Trainee">Full-Time and Trainee</option>
                   <option value="Trainee">Trainee</option>
                   <option value="Internship">Internship</option>
                   <option value="Part-Time">Part-Time</option>
@@ -774,6 +778,14 @@ export function OfferGeneratorPage() {
                       type="number"
                       value={compensation.annualCtc ?? ''}
                       onChange={(e) => setCompensation({ ...compensation, annualCtc: e.target.value ? Number(e.target.value) : null })}
+                    />
+                  </div>
+                  <div>
+                    <Label>Salary/Stipend Range (optional, e.g. ₹15,000 TO ₹20,000)</Label>
+                    <Input
+                      value={compensation.salaryRange || ''}
+                      placeholder="₹15,000 TO ₹20,000"
+                      onChange={(e) => setCompensation({ ...compensation, salaryRange: e.target.value })}
                     />
                   </div>
                 </>
@@ -1130,6 +1142,7 @@ export function OfferGeneratorPage() {
             <CardContent className="space-y-3 text-xs">
               <div><Label>Document Title</Label><Input value={styling.headerTitle} onChange={(e) => setStyling({ ...styling, headerTitle: e.target.value })} /></div>
               <div><Label>Document Footer</Label><Textarea className="min-h-[60px]" value={styling.footerText} onChange={(e) => setStyling({ ...styling, footerText: e.target.value })} /></div>
+              <div><Label>HR Query Contacts (End of Offer)</Label><Textarea className="min-h-[75px]" value={styling.hrContactsText} onChange={(e) => setStyling({ ...styling, hrContactsText: e.target.value })} /></div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <Label>Font Size</Label>

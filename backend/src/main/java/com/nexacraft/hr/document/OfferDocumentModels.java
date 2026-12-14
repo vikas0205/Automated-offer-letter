@@ -24,6 +24,7 @@ public final class OfferDocumentModels {
             BigDecimal annualCtc,
             BigDecimal monthlyStipend,
             BigDecimal hourlyRate,
+            String salaryRange,
             BigDecimal commissionPercentage,
             String incentiveDetails,
             String conversionCalculationMethod,
@@ -56,6 +57,7 @@ public final class OfferDocumentModels {
             String paragraphSpacing,
             Boolean showLogo,
             Boolean showSignature,
-            Boolean showSeal
+            Boolean showSeal,
+            String hrContactsText
     ) {}
 }

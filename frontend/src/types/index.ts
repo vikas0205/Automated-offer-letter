@@ -135,6 +135,7 @@ export interface CompensationStructure {
   annualCtc?: number | null;
   monthlyStipend?: number | null;
   hourlyRate?: number | null;
+  salaryRange?: string;
   commissionPercentage?: number | null;
   incentiveDetails?: string;
   conversionCalculationMethod?: string;
@@ -190,6 +191,7 @@ export interface CompensationSnapshot {
   annualCtc?: number | null;
   monthlyStipend?: number | null;
   hourlyRate?: number | null;
+  salaryRange?: string;
   commissionPercentage?: number | null;
   incentiveDetails?: string;
   conversionCalculationMethod?: string;
@@ -243,6 +245,7 @@ export interface OfferLetter {
     showLogo?: boolean;
     showSignature?: boolean;
     showSeal?: boolean;
+    hrContactsText?: string;
   };
   renderedHtml?: string;
   offerIssueDate?: string;

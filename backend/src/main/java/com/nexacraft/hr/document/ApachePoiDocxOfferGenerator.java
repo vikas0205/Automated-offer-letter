@@ -13,13 +13,19 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 
 @Component
 public class ApachePoiDocxOfferGenerator {
-    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd MMM yyyy");
+    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final String DEFAULT_HR_CONTACTS =
+            "SRIDHAR - Founder's Office Associated\n" +
+            "JEEVANPRASATH M - Assistant HR Manager\n" +
+            "CONTACT NUMBER: 7871797667\n" +
+            "CONTACT NUMBER: 7339346465";
 
     private final FileStorageService fileStorageService;
     private final OfferDocumentRenderer renderer;
@@ -38,7 +44,6 @@ public class ApachePoiDocxOfferGenerator {
             OfferDocumentModels.StylingConfig styling
     ) {
         try (XWPFDocument doc = new XWPFDocument(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-            // Configure Page Margins
             CTSectPr sectPr = doc.getDocument().getBody().addNewSectPr();
             CTPageMar pageMar = sectPr.addNewPgMar();
             pageMar.setLeft(BigInteger.valueOf(900));
@@ -46,7 +51,7 @@ public class ApachePoiDocxOfferGenerator {
             pageMar.setTop(BigInteger.valueOf(900));
             pageMar.setBottom(BigInteger.valueOf(900));
 
-            // Footer with page numbers
+            // Footer with NexaCraft tagline + page numbers
             XWPFHeaderFooterPolicy policy = new XWPFHeaderFooterPolicy(doc, sectPr);
             XWPFFooter footer = policy.createFooter(XWPFHeaderFooterPolicy.DEFAULT);
             XWPFParagraph fp = footer.createParagraph();
@@ -55,8 +60,8 @@ public class ApachePoiDocxOfferGenerator {
             fr.setFontSize(8);
             fr.setColor("64748B");
             String footerText = styling != null && styling.footerText() != null && !styling.footerText().isBlank()
-                    ? styling.footerText() : settings.getDocumentFooter();
-            fr.setText((footerText != null ? footerText : settings.getCompanyName()) + "   |   Page ");
+                    ? styling.footerText() : "IDEAS / WEBSITES / BRANDS / GROWTH — LET'S BUILD SOMETHING GREAT";
+            fr.setText(footerText + "   |   Page ");
             fp.getCTP().addNewFldSimple().setInstr("PAGE \\* MERGEFORMAT");
             XWPFRun frOf = fp.createRun();
             frOf.setFontSize(8);
@@ -72,21 +77,21 @@ public class ApachePoiDocxOfferGenerator {
             byte[] logoBytes = fileStorageService.readBytes(settings.getLogoPath());
             if (logoBytes != null && (styling == null || !Boolean.FALSE.equals(styling.showLogo()))) {
                 XWPFRun imgRun = leftP.createRun();
-                imgRun.addPicture(new ByteArrayInputStream(logoBytes), Document.PICTURE_TYPE_PNG, "logo.png", Units.toEMU(52), Units.toEMU(40));
+                imgRun.addPicture(new ByteArrayInputStream(logoBytes), Document.PICTURE_TYPE_PNG, "logo.png", Units.toEMU(50), Units.toEMU(40));
                 imgRun.addBreak();
             }
             XWPFRun orgRun = leftP.createRun();
             orgRun.setBold(true);
-            orgRun.setFontSize(14);
+            orgRun.setFontSize(15);
             orgRun.setColor("0F172A");
             orgRun.setText(settings.getLetterheadTitle() != null && !settings.getLetterheadTitle().isBlank()
                     ? settings.getLetterheadTitle() : settings.getCompanyName());
-            if (settings.getAddress() != null) {
+            if (settings.getLetterheadSubtitle() != null) {
                 orgRun.addBreak();
-                XWPFRun addrRun = leftP.createRun();
-                addrRun.setFontSize(9);
-                addrRun.setColor("475569");
-                addrRun.setText(settings.getAddress());
+                XWPFRun subRun = leftP.createRun();
+                subRun.setFontSize(9.5);
+                subRun.setColor("475569");
+                subRun.setText(settings.getLetterheadSubtitle());
             }
 
             XWPFParagraph rightP = lhRow.getCell(1).getParagraphs().get(0);
@@ -94,112 +99,115 @@ public class ApachePoiDocxOfferGenerator {
             XWPFRun contactRun = rightP.createRun();
             contactRun.setFontSize(9);
             contactRun.setColor("334155");
-            contactRun.setText("Email: " + settings.getOfficialEmail());
             if (settings.getContactNumber() != null) {
+                contactRun.setText(settings.getContactNumber());
                 contactRun.addBreak();
-                contactRun.setText("Phone: " + settings.getContactNumber());
             }
+            contactRun.setText(settings.getOfficialEmail());
             if (settings.getWebsite() != null) {
                 contactRun.addBreak();
-                contactRun.setText("Web: " + settings.getWebsite());
+                contactRun.setText(settings.getWebsite().replace("https://", ""));
+            }
+            if (settings.getAddress() != null) {
+                contactRun.addBreak();
+                contactRun.setText(settings.getAddress());
             }
 
-            // Document Header Title
+            // Title
             String headerTitle = styling != null && styling.headerTitle() != null && !styling.headerTitle().isBlank()
-                    ? styling.headerTitle() : "OFFER OF EMPLOYMENT";
+                    ? styling.headerTitle()
+                    : ("FREELANCE_HR".equals(offer.getDepartment().getCode()) ? "FREELANCE APPOINTMENT AND OFFER LETTER" : "OFFER LETTER");
             XWPFParagraph titleP = doc.createParagraph();
             titleP.setAlignment(ParagraphAlignment.CENTER);
-            titleP.setSpacingBefore(200);
-            titleP.setSpacingAfter(140);
+            titleP.setSpacingBefore(180);
+            titleP.setSpacingAfter(120);
             XWPFRun titleRun = titleP.createRun();
             titleRun.setBold(true);
             titleRun.setFontSize(13);
-            titleRun.setColor("1E3A8A");
+            titleRun.setColor("0F172A");
             titleRun.setText(headerTitle.toUpperCase());
 
-            // Offer metadata
+            // Offer Number & Date
             XWPFParagraph metaP = doc.createParagraph();
-            metaP.setSpacingAfter(120);
+            metaP.setSpacingAfter(100);
             XWPFRun mr = metaP.createRun();
-            mr.setFontSize(10);
             mr.setBold(true);
-            mr.setText("Offer Number: " + offer.getOfferNumber() + "   |   Candidate ID: " + offer.getCandidate().getCandidateCode()
-                    + "   |   Issue Date: " + (offer.getOfferIssueDate() != null ? DATE_FMT.format(offer.getOfferIssueDate()) : "Draft")
-                    + "   |   Version: v" + offer.getCurrentVersion());
+            mr.setFontSize(10.5);
+            mr.setText("Offer Number: " + offer.getOfferNumber());
+            mr.addBreak();
+            mr.setText("Date: " + (offer.getOfferIssueDate() != null ? DATE_FMT.format(offer.getOfferIssueDate()) : DATE_FMT.format(LocalDate.now())));
 
-            // Candidate Block
+            // Candidate Details
             XWPFParagraph candP = doc.createParagraph();
-            candP.setSpacingAfter(120);
+            candP.setSpacingAfter(100);
             XWPFRun cr = candP.createRun();
-            cr.setFontSize(10);
             cr.setBold(true);
-            cr.setText("To, " + offer.getCandidate().getFullName());
+            cr.setFontSize(10.5);
+            cr.setText("To,");
+            cr.addBreak();
+            cr.setText(offer.getCandidate().getFullName());
             cr.addBreak();
             XWPFRun cr2 = candP.createRun();
-            cr2.setFontSize(10);
-            cr2.setText("Email: " + offer.getCandidate().getEmail() + " | Contact: " + offer.getCandidate().getPhone());
-            if (offer.getCandidate().getAddress() != null && !offer.getCandidate().getAddress().isBlank()) {
-                cr2.addBreak();
-                cr2.setText(offer.getCandidate().getAddress());
-            }
+            cr2.setFontSize(10.5);
+            cr2.setText(offer.getCandidate().getEmail() + "\n" + offer.getCandidate().getPhone());
 
             Map<String, String> vars = renderer.buildVariables(offer, settings, comp, responsibilities);
             String subject = renderer.applyVars(offer.getSubjectLine() != null ? offer.getSubjectLine()
-                    : "Offer of Employment for the Position of " + offer.getEffectiveDesignation(), vars);
+                    : "Offer of Employment for the Position of " + offer.getEffectiveDesignation() + ".", vars);
 
             XWPFParagraph subjP = doc.createParagraph();
-            subjP.setSpacingAfter(120);
+            subjP.setSpacingAfter(100);
             XWPFRun sr = subjP.createRun();
             sr.setBold(true);
             sr.setFontSize(10.5);
-            sr.setColor("1E3A8A");
             sr.setText("Subject: " + subject);
+
+            XWPFParagraph dearP = doc.createParagraph();
+            dearP.setSpacingAfter(80);
+            XWPFRun dr = dearP.createRun();
+            dr.setFontSize(10.5);
+            dr.setText("Dear " + offer.getCandidate().getFullName() + ",");
 
             String intro = renderer.applyVars(offer.getIntroText() != null ? offer.getIntroText() : "", vars);
             if (!intro.isBlank()) {
                 XWPFParagraph introP = doc.createParagraph();
-                introP.setSpacingAfter(120);
+                introP.setSpacingAfter(100);
                 XWPFRun ir = introP.createRun();
-                ir.setFontSize(10);
+                ir.setFontSize(10.5);
                 ir.setText(intro);
             }
 
-            // Employment Details Table
-            addHeading(doc, "Employment & Engagement Details");
-            XWPFTable empTbl = doc.createTable(5, 4);
-            empTbl.setWidth("100%");
-            setRow(empTbl.getRow(0), "Company", settings.getCompanyName(), "Department", offer.getDepartment().getName());
-            setRow(empTbl.getRow(1), "Designation", offer.getEffectiveDesignation(), "Employment Type", offer.getEmploymentType());
-            setRow(empTbl.getRow(2), "Work Mode", ns(offer.getWorkMode()), "Work Location", ns(offer.getWorkLocation()));
-            setRow(empTbl.getRow(3), "Joining Date", offer.getJoiningDate() != null ? DATE_FMT.format(offer.getJoiningDate()) : "TBD",
-                    "Working Schedule", ns(offer.getWorkingDays()) + " | " + ns(offer.getWorkingHours()));
-            setRow(empTbl.getRow(4), "Reporting Manager", ns(offer.getReportingManager() != null ? offer.getReportingManager() : offer.getReportingAuthority()),
-                    "Notice Period", ns(offer.getNoticePeriod()));
+            // 1. Employment Details
+            addHeading(doc, "1. Employment Details");
+            addBullet(doc, "Candidate Name", offer.getCandidate().getFullName());
+            addBullet(doc, "Candidate / Employee ID", offer.getCandidate().getCandidateCode());
+            addBullet(doc, "Designation", offer.getEffectiveDesignation());
+            addBullet(doc, "Department", offer.getDepartment().getName());
+            addBullet(doc, "Employment Type", offer.getEmploymentType());
+            addBullet(doc, "Work Mode", ns(offer.getWorkMode()));
+            addBullet(doc, "Reporting To", ns(offer.getReportingManager() != null ? offer.getReportingManager() : offer.getReportingAuthority()));
+            addBullet(doc, "Date of Joining", offer.getJoiningDate() != null ? DATE_FMT.format(offer.getJoiningDate()) : "To be confirmed");
+            addBullet(doc, "Work Location", ns(offer.getWorkLocation()));
 
-            // Compensation Table
-            addHeading(doc, "Compensation & Payment Terms");
+            // 2. Salary and Compensation
+            addHeading(doc, "2. Salary and Compensation");
+            XWPFParagraph salP = doc.createParagraph();
+            salP.setSpacingAfter(60);
+            XWPFRun salR = salP.createRun();
+            salR.setFontSize(10.5);
+            salR.setText("Your salary or stipend will be as follows:");
+
             String cur = comp.currency() != null ? comp.currency() : "INR";
-            XWPFTable compTbl = doc.createTable(1, 4);
-            compTbl.setWidth("100%");
-            setRow(compTbl.getRow(0), "Model", comp.compensationType().replace('_', ' '), "Frequency", ns(comp.paymentFrequency()));
-            if (comp.monthlySalary() != null || comp.annualCtc() != null) {
-                setRow(compTbl.createRow(), "Monthly Salary", comp.monthlySalary() != null ? cur + " " + fmt(comp.monthlySalary()) : "N/A",
-                        "Annual CTC", comp.annualCtc() != null ? cur + " " + fmt(comp.annualCtc()) : "N/A");
+            String sym = "INR".equalsIgnoreCase(cur) ? "INR " : cur + " ";
+            if (comp.salaryRange() != null && !comp.salaryRange().isBlank()) {
+                addBullet(doc, "Monthly Salary/Stipend", comp.salaryRange());
+            } else if (comp.monthlySalary() != null) {
+                addBullet(doc, "Monthly Salary/Stipend", sym + fmt(comp.monthlySalary()));
+            } else if (comp.monthlyStipend() != null) {
+                addBullet(doc, "Monthly Stipend", sym + fmt(comp.monthlyStipend()));
             }
-            if (comp.monthlyStipend() != null || comp.hourlyRate() != null) {
-                setRow(compTbl.createRow(), "Monthly Stipend", comp.monthlyStipend() != null ? cur + " " + fmt(comp.monthlyStipend()) : "N/A",
-                        "Hourly Rate", comp.hourlyRate() != null ? cur + " " + fmt(comp.hourlyRate()) : "N/A");
-            }
-            if (comp.commissionPercentage() != null) {
-                setRow(compTbl.createRow(), "Commission Rate", comp.commissionPercentage() + "% of Eligible Verified Team Sales",
-                        "Fixed Salary", "Not Applicable");
-            }
-            if (comp.conversionCalculationMethod() != null) {
-                String methodLabel = "PROGRESSIVE_SLAB".equals(comp.conversionCalculationMethod())
-                        ? "Progressive Slab-Wise" : "Final Slab Rate Applied to All Eligible Conversions";
-                setRow(compTbl.createRow(), "Calculation Method", methodLabel, "Fixed Salary",
-                        comp.monthlySalary() != null ? cur + " " + fmt(comp.monthlySalary()) : "Not Applicable");
-            }
+            if (comp.annualCtc() != null) addBullet(doc, "Annual CTC (if applicable)", sym + fmt(comp.annualCtc()));
+            if (comp.commissionPercentage() != null) addBullet(doc, "Commission Rate", comp.commissionPercentage() + "% of Eligible Verified Team Sales");
 
             if (comp.slabs() != null && !comp.slabs().isEmpty()) {
                 XWPFTable slabTbl = doc.createTable(comp.slabs().size() + 1, 2);
@@ -210,54 +218,60 @@ public class ApachePoiDocxOfferGenerator {
                     OfferDocumentModels.SlabSnapshot sl = comp.slabs().get(i);
                     String range = sl.maxUnits() != null ? sl.minUnits() + " - " + sl.maxUnits() : sl.minUnits() + " and above";
                     slabTbl.getRow(i + 1).getCell(0).setText(range);
-                    slabTbl.getRow(i + 1).getCell(1).setText(cur + " " + fmt(sl.ratePerUnit()));
+                    slabTbl.getRow(i + 1).getCell(1).setText(sym + fmt(sl.ratePerUnit()));
                 }
             }
 
-            // Dynamic Sections
+            // Dynamic Sections 3..N
             for (OfferDocumentModels.SectionItem sec : sections) {
                 if (!sec.enabled()) continue;
+                if ("EMPLOYMENT_DETAILS".equalsIgnoreCase(sec.sectionKey())
+                        || "COMPENSATION".equalsIgnoreCase(sec.sectionKey())) {
+                    continue;
+                }
                 XWPFParagraph secH = doc.createParagraph();
                 if (sec.pageBreakBefore()) {
                     secH.setPageBreak(true);
                 }
-                secH.setSpacingBefore(160);
-                secH.setSpacingAfter(60);
+                secH.setSpacingBefore(140);
+                secH.setSpacingAfter(50);
                 XWPFRun sh = secH.createRun();
                 sh.setBold(true);
                 sh.setFontSize(11);
-                sh.setColor("1E3A8A");
                 sh.setText(sec.sectionTitle());
 
-                if ("RESPONSIBILITIES".equalsIgnoreCase(sec.sectionKey()) || sec.content().contains("{{responsibilitiesList}}")) {
-                    for (OfferDocumentModels.ResponsibilityItem item : responsibilities) {
-                        XWPFParagraph bp = doc.createParagraph();
-                        bp.setIndentationLeft(300);
-                        bp.setSpacingAfter(40);
-                        XWPFRun br = bp.createRun();
-                        br.setBold(true);
-                        br.setFontSize(10);
-                        br.setText("• " + item.title() + ": ");
-                        XWPFRun br2 = bp.createRun();
-                        br2.setFontSize(10);
-                        br2.setText(item.description());
-                    }
-                } else {
+                boolean hasRespToken = sec.content().contains("{{responsibilitiesList}}");
+                String resolved = renderer.applyVars(sec.content().replace("{{responsibilitiesList}}", ""), vars).trim();
+                if (!resolved.isBlank()) {
                     XWPFParagraph p = doc.createParagraph();
-                    p.setSpacingAfter(80);
+                    p.setSpacingAfter(60);
                     XWPFRun pr = p.createRun();
-                    pr.setFontSize(10);
-                    pr.setText(renderer.applyVars(sec.content(), vars));
+                    pr.setFontSize(10.5);
+                    pr.setText(resolved);
+                }
+                if ((hasRespToken || "ROLES_RESPONSIBILITIES".equalsIgnoreCase(sec.sectionKey()) || "RESPONSIBILITIES".equalsIgnoreCase(sec.sectionKey()))
+                        && responsibilities != null && !responsibilities.isEmpty()) {
+                    for (OfferDocumentModels.ResponsibilityItem item : responsibilities) {
+                        addBullet(doc, item.title(), item.description());
+                    }
                 }
             }
 
-            // Signature Block
+            // Candidate Acceptance & Signatory
+            addHeading(doc, "CANDIDATE ACCEPTANCE");
+            XWPFParagraph accP = doc.createParagraph();
+            accP.setSpacingAfter(140);
+            XWPFRun accR = accP.createRun();
+            accR.setFontSize(10.5);
+            accR.setText("I, " + offer.getCandidate().getFullName() + ", hereby accept the employment offer from "
+                    + settings.getCompanyName() + " and agree to the applicable terms and conditions stated in this letter.");
+
             XWPFTable sigTbl = doc.createTable(1, 2);
             sigTbl.setWidth("100%");
             XWPFParagraph leftSig = sigTbl.getRow(0).getCell(0).getParagraphs().get(0);
             XWPFRun lsr = leftSig.createRun();
             lsr.setBold(true);
-            lsr.setText("For " + settings.getCompanyName());
+            lsr.setText("For " + settings.getCompanyName().toUpperCase());
             lsr.addBreak();
             byte[] sigBytes = fileStorageService.readBytes(settings.getSignatureImagePath());
             if (sigBytes != null && (styling == null || !Boolean.FALSE.equals(styling.showSignature()))) {
@@ -269,16 +283,21 @@ public class ApachePoiDocxOfferGenerator {
                 lsr.addBreak();
             }
             XWPFRun lsr2 = leftSig.createRun();
-            lsr2.setText(ns(settings.getAuthorizedSignatoryName()) + " (" + ns(settings.getAuthorizedSignatoryDesignation()) + ")");
+            lsr2.setText(ns(settings.getAuthorizedSignatoryName()) + "\n" + ns(settings.getAuthorizedSignatoryDesignation()));
 
             XWPFParagraph rightSig = sigTbl.getRow(0).getCell(1).getParagraphs().get(0);
-            XWPFRun rsr = rightSig.createRun();
-            rsr.setBold(true);
-            rsr.setText("Candidate Acceptance & Declaration");
-            rsr.addBreak();
             XWPFRun rsr2 = rightSig.createRun();
-            rsr2.setFontSize(9.5);
-            rsr2.setText("I accept this offer and its terms.\n\nSignature: ____________________\n" + offer.getCandidate().getFullName() + " | Date: __________");
+            rsr2.setFontSize(10);
+            rsr2.setText("\n\nSignature: ____________________\n" + offer.getCandidate().getFullName() + " | Date: __________");
+
+            String hrContacts = styling != null && styling.hrContactsText() != null && !styling.hrContactsText().isBlank()
+                    ? styling.hrContactsText() : DEFAULT_HR_CONTACTS;
+            addHeading(doc, "For any queries or clarification, please contact:");
+            XWPFParagraph qp = doc.createParagraph();
+            XWPFRun qr = qp.createRun();
+            qr.setBold(true);
+            qr.setFontSize(10);
+            qr.setText(hrContacts);
 
             doc.write(out);
             return out.toByteArray();
@@ -289,20 +308,26 @@ public class ApachePoiDocxOfferGenerator {
 
     private void addHeading(XWPFDocument doc, String text) {
         XWPFParagraph p = doc.createParagraph();
-        p.setSpacingBefore(160);
-        p.setSpacingAfter(60);
+        p.setSpacingBefore(140);
+        p.setSpacingAfter(50);
         XWPFRun r = p.createRun();
         r.setBold(true);
         r.setFontSize(11);
-        r.setColor("1E3A8A");
+        r.setColor("0F172A");
         r.setText(text);
     }
 
-    private void setRow(XWPFTableRow row, String k1, String v1, String k2, String v2) {
-        row.getCell(0).setText(k1);
-        row.getCell(1).setText(v1);
-        row.getCell(2).setText(k2);
-        row.getCell(3).setText(v2);
+    private void addBullet(XWPFDocument doc, String label, String val) {
+        XWPFParagraph bp = doc.createParagraph();
+        bp.setIndentationLeft(280);
+        bp.setSpacingAfter(30);
+        XWPFRun br = bp.createRun();
+        br.setBold(true);
+        br.setFontSize(10.5);
+        br.setText("• " + label + ": ");
+        XWPFRun br2 = bp.createRun();
+        br2.setFontSize(10.5);
+        br2.setText(val != null && !val.isBlank() ? val : "—");
     }
 
     private String fmt(BigDecimal v) { return v == null ? "0.00" : String.format("%,.2f", v); }

@@ -297,7 +297,7 @@ class NexacraftHrIntegrationTest {
                         .header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.offer.introText").value("Welcome {{candidateName}} to NexaCraft."))
-                .andExpect(jsonPath("$.data.offer.templateVersionUsed").value(1));
+                .andExpect(jsonPath("$.data.offer.templateVersionUsed").value(techTpl.getCurrentVersion()));
 
         // Record candidate acceptance & convert to Employee
         mockMvc.perform(post("/api/offers/" + techOfferId + "/accept")

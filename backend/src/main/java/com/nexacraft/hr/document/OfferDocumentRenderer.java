@@ -12,7 +12,12 @@ import java.util.Map;
 
 @Component
 public class OfferDocumentRenderer {
-    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd MMM yyyy");
+    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final String DEFAULT_HR_CONTACTS =
+            "SRIDHAR - Founder's Office Associated\n" +
+            "JEEVANPRASATH M - Assistant HR Manager\n" +
+            "CONTACT NUMBER: 7871797667\n" +
+            "CONTACT NUMBER: 7339346465";
 
     public String renderHtml(
             OfferLetter offer,
@@ -31,143 +36,174 @@ public class OfferDocumentRenderer {
                 : settings.getDocumentFooter();
         String fontSize = styling != null && styling.fontSize() != null ? styling.fontSize() : "13px";
         String spacing = styling != null && styling.paragraphSpacing() != null ? styling.paragraphSpacing() : "12px";
+        String hrContacts = styling != null && styling.hrContactsText() != null && !styling.hrContactsText().isBlank()
+                ? styling.hrContactsText()
+                : DEFAULT_HR_CONTACTS;
 
         Map<String, String> vars = buildVariables(offer, settings, comp, responsibilities);
         String subject = applyVars(offer.getSubjectLine() != null ? offer.getSubjectLine()
-                : "Offer of Employment for the Position of " + offer.getEffectiveDesignation(), vars);
+                : "Offer of Employment for the Position of " + offer.getEffectiveDesignation() + ".", vars);
         String intro = applyVars(offer.getIntroText() != null ? offer.getIntroText() : "", vars);
 
         StringBuilder sb = new StringBuilder();
-        sb.append("<div class=\"nc-offer-doc\" style=\"font-family:'Inter',Arial,sans-serif;font-size:")
-          .append(esc(fontSize)).append(";line-height:1.55;color:#0f172a;\">");
+        sb.append("<div class=\"nc-offer-doc\" style=\"font-family:'Georgia','Times New Roman',serif;font-size:")
+          .append(esc(fontSize)).append(";line-height:1.58;color:#0f172a;position:relative;\">");
+
+        // Top Wave Banner
+        sb.append("<div style=\"height:14px;background:linear-gradient(90deg,#1e3a8a 0%,#2563eb 55%,#7e22ce 100%);border-radius:4px 4px 0 0;margin-bottom:14px;\"></div>");
 
         // Letterhead
-        sb.append("<div style=\"display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #1e3a8a;padding-bottom:14px;margin-bottom:18px;\">");
-        sb.append("<div style=\"display:flex;align-items:center;gap:14px;\">");
+        sb.append("<div style=\"display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #2563eb;padding-bottom:14px;margin-bottom:14px;\">");
+        sb.append("<div style=\"display:flex;align-items:center;gap:12px;\">");
         if (settings.getLogoPath() != null && !settings.getLogoPath().isBlank()
                 && (styling == null || !Boolean.FALSE.equals(styling.showLogo()))) {
-            sb.append("<img src=\"").append(esc(baseApiUrl)).append("/company/branding-asset/logo\" alt=\"Logo\" style=\"height:54px;object-fit:contain;\"/>");
+            sb.append("<img src=\"").append(esc(baseApiUrl)).append("/company/branding-asset/logo\" alt=\"Logo\" style=\"height:52px;object-fit:contain;\"/>");
+        } else {
+            sb.append("<div style=\"width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,#1e3a8a,#7e22ce);color:#fff;display:flex;align-items:center;justify-content:center;font-family:Arial,sans-serif;font-weight:800;font-size:20px;\">N</div>");
         }
         sb.append("<div>")
-          .append("<div style=\"font-size:19px;font-weight:700;color:#0f172a;letter-spacing:0.3px;\">")
+          .append("<div style=\"font-family:Arial,sans-serif;font-size:22px;font-weight:800;color:#0f172a;letter-spacing:0.6px;line-height:1.1;\">")
           .append(esc(settings.getLetterheadTitle() != null && !settings.getLetterheadTitle().isBlank()
                   ? settings.getLetterheadTitle() : settings.getCompanyName()))
           .append("</div>");
         if (settings.getLetterheadSubtitle() != null && !settings.getLetterheadSubtitle().isBlank()) {
-            sb.append("<div style=\"font-size:11px;color:#1e40af;font-weight:600;\">")
+            sb.append("<div style=\"font-family:Arial,sans-serif;font-size:11px;color:#475569;font-weight:500;margin-top:2px;\">")
               .append(esc(settings.getLetterheadSubtitle())).append("</div>");
         }
-        sb.append("<div style=\"font-size:11px;color:#475569;margin-top:3px;\">")
-          .append(esc(nullSafe(settings.getAddress()))).append("</div>");
         sb.append("</div></div>");
 
-        sb.append("<div style=\"text-align:right;font-size:11px;color:#334155;\">")
-          .append("<div><strong>Email:</strong> ").append(esc(settings.getOfficialEmail())).append("</div>")
-          .append(settings.getContactNumber() != null ? "<div><strong>Phone:</strong> " + esc(settings.getContactNumber()) + "</div>" : "")
-          .append(settings.getWebsite() != null ? "<div><strong>Web:</strong> " + esc(settings.getWebsite()) + "</div>" : "")
+        sb.append("<div style=\"border-left:1.5px solid #334155;padding-left:14px;font-family:Arial,sans-serif;font-size:10.5px;color:#1e293b;line-height:1.55;\">")
+          .append(settings.getContactNumber() != null ? "<div>📞 " + esc(settings.getContactNumber()) + "</div>" : "")
+          .append("<div>✉ ").append(esc(settings.getOfficialEmail())).append("</div>")
+          .append(settings.getWebsite() != null ? "<div>🌐 " + esc(settings.getWebsite().replace("https://", "")) + "</div>" : "")
+          .append(settings.getAddress() != null ? "<div style=\"max-width:250px;\">📍 " + esc(settings.getAddress()) + "</div>" : "")
           .append("</div></div>");
 
-        // Title & Metadata bar
-        sb.append("<div style=\"text-align:center;margin:14px 0 18px;\">")
-          .append("<div style=\"font-size:16px;font-weight:700;color:#1e3a8a;letter-spacing:0.8px;text-transform:uppercase;\">")
+        // Document Title
+        sb.append("<div style=\"text-align:center;margin:8px 0 14px;\">")
+          .append("<div style=\"font-size:15px;font-weight:700;color:#0f172a;letter-spacing:0.6px;text-transform:uppercase;\">")
           .append(esc(headerTitle)).append("</div></div>");
 
-        sb.append("<div style=\"display:flex;justify-content:space-between;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:10px 14px;margin-bottom:16px;font-size:12px;\">")
-          .append("<div><strong>Offer Number:</strong> ").append(esc(offer.getOfferNumber()))
-          .append("<br/><strong>Candidate ID:</strong> ").append(esc(offer.getCandidate().getCandidateCode())).append("</div>")
-          .append("<div style=\"text-align:right;\"><strong>Issue Date:</strong> ")
-          .append(offer.getOfferIssueDate() != null ? DATE_FMT.format(offer.getOfferIssueDate()) : "Draft Preview")
-          .append("<br/><strong>Version:</strong> v").append(offer.getCurrentVersion()).append("</div>")
+        // Offer Number & Date
+        sb.append("<div style=\"margin-bottom:14px;font-size:13px;\">")
+          .append("<div><strong>Offer Number:</strong> ").append(esc(offer.getOfferNumber())).append("</div>")
+          .append("<div><strong>Date:</strong> ")
+          .append(offer.getOfferIssueDate() != null ? DATE_FMT.format(offer.getOfferIssueDate()) : DATE_FMT.format(java.time.LocalDate.now()))
+          .append(" <span style=\"color:#64748b;font-size:11px;\">(v").append(offer.getCurrentVersion()).append(")</span></div>")
           .append("</div>");
 
         // Candidate Block
-        sb.append("<div style=\"margin-bottom:14px;\">")
+        sb.append("<div style=\"margin-bottom:14px;line-height:1.45;\">")
           .append("<div><strong>To,</strong></div>")
-          .append("<div style=\"font-weight:600;font-size:14px;\">").append(esc(offer.getCandidate().getFullName())).append("</div>")
-          .append("<div>Email: ").append(esc(offer.getCandidate().getEmail())).append(" | Phone: ").append(esc(offer.getCandidate().getPhone())).append("</div>")
-          .append(offer.getCandidate().getAddress() != null ? "<div>" + esc(offer.getCandidate().getAddress()) + "</div>" : "")
+          .append("<div style=\"font-weight:700;margin-top:4px;\">").append(esc(offer.getCandidate().getFullName())).append("</div>")
+          .append("<div style=\"color:#1d4ed8;text-decoration:underline;\">").append(esc(offer.getCandidate().getEmail())).append("</div>")
+          .append("<div>").append(esc(offer.getCandidate().getPhone())).append("</div>")
+          .append(offer.getCandidate().getAddress() != null && !offer.getCandidate().getAddress().isBlank()
+                  ? "<div>" + esc(offer.getCandidate().getAddress()) + "</div>" : "")
           .append("</div>");
 
-        // Subject & Intro
-        sb.append("<div style=\"margin-bottom:14px;padding:8px 12px;background:#eff6ff;border-left:4px solid #1d4ed8;\">")
-          .append("<strong>Subject:</strong> ").append(esc(subject)).append("</div>");
+        // Subject & Greeting/Intro
+        sb.append("<div style=\"margin-bottom:12px;\"><strong>Subject: ").append(esc(subject)).append("</strong></div>");
+        sb.append("<div style=\"margin-bottom:10px;\">Dear <strong>").append(esc(offer.getCandidate().getFullName())).append("</strong>,</div>");
         if (!intro.isBlank()) {
-            sb.append("<p style=\"margin-bottom:").append(esc(spacing)).append(";\">").append(esc(intro)).append("</p>");
+            sb.append("<div style=\"white-space:pre-line;margin-bottom:").append(esc(spacing)).append(";\">").append(esc(intro)).append("</div>");
         }
 
-        // Employment Summary Table
-        sb.append("<h3 style=\"font-size:13.5px;color:#1e3a8a;border-bottom:1px solid #cbd5e1;padding-bottom:4px;margin:14px 0 8px;\">Employment & Engagement Summary</h3>");
-        sb.append("<table style=\"width:100%;border-collapse:collapse;margin-bottom:14px;font-size:12px;\">");
-        addTableRow(sb, "Company Name", settings.getCompanyName(), "Department", offer.getDepartment().getName());
-        addTableRow(sb, "Designation", offer.getEffectiveDesignation(), "Employment Type", offer.getEmploymentType());
-        addTableRow(sb, "Work Mode", nullSafe(offer.getWorkMode()), "Work Location", nullSafe(offer.getWorkLocation()));
-        addTableRow(sb, "Joining / Effective Date", offer.getJoiningDate() != null ? DATE_FMT.format(offer.getJoiningDate()) : "TBD",
-                "Working Days & Hours", nullSafe(offer.getWorkingDays()) + " | " + nullSafe(offer.getWorkingHours()));
-        addTableRow(sb, "Reporting Manager / Authority", firstNonBlank(offer.getReportingManager(), offer.getReportingAuthority(), "Management"),
-                "Notice / Probation Period", firstNonBlank(offer.getNoticePeriod(), "As per policy", "") +
-                        (offer.getProbationPeriod() != null && !offer.getProbationPeriod().isBlank() ? " / " + offer.getProbationPeriod() : ""));
-        sb.append("</table>");
+        // Section 1: Employment Details
+        sb.append("<h4 style=\"font-size:13.5px;font-weight:700;color:#0f172a;margin:12px 0 6px;\">1. Employment Details</h4>");
+        sb.append("<ul style=\"margin:4px 0 12px 20px;padding:0;line-height:1.65;\">");
+        addBullet(sb, "Candidate Name", offer.getCandidate().getFullName());
+        addBullet(sb, "Candidate / Employee ID", offer.getCandidate().getCandidateCode());
+        addBullet(sb, "Designation", offer.getEffectiveDesignation());
+        addBullet(sb, "Department", offer.getDepartment().getName());
+        addBullet(sb, "Employment Type", offer.getEmploymentType());
+        addBullet(sb, "Work Mode", firstNonBlank(offer.getWorkMode(), "Work From Home or Work From Office", ""));
+        addBullet(sb, "Reporting To", firstNonBlank(offer.getReportingManager(), offer.getReportingAuthority(), "Management"));
+        addBullet(sb, "Date of Joining", offer.getJoiningDate() != null ? DATE_FMT.format(offer.getJoiningDate()) : "To be confirmed");
+        addBullet(sb, "Work Location", firstNonBlank(offer.getWorkLocation(), "Bengaluru / Remote", ""));
+        if (offer.getWorkingDays() != null && !offer.getWorkingDays().isBlank()) {
+            addBullet(sb, "Working Schedule", offer.getWorkingDays() + (offer.getWorkingHours() != null ? " | " + offer.getWorkingHours() : ""));
+        }
+        sb.append("</ul>");
 
-        // Compensation Table
-        sb.append("<h3 style=\"font-size:13.5px;color:#1e3a8a;border-bottom:1px solid #cbd5e1;padding-bottom:4px;margin:14px 0 8px;\">Compensation & Payment Terms</h3>");
+        // Section 2: Salary and Compensation
+        sb.append("<h4 style=\"font-size:13.5px;font-weight:700;color:#0f172a;margin:12px 0 6px;\">2. Salary and Compensation</h4>");
         sb.append(renderCompensationHtml(comp));
 
-        // Sections
+        // Sections 3..N
         for (OfferDocumentModels.SectionItem sec : sections) {
             if (!sec.enabled()) continue;
+            if ("EMPLOYMENT_DETAILS".equalsIgnoreCase(sec.sectionKey())
+                    || "COMPENSATION".equalsIgnoreCase(sec.sectionKey())) {
+                continue;
+            }
             if (sec.pageBreakBefore()) {
                 sb.append("<div class=\"nc-page-break\" style=\"page-break-before:always;border-top:1px dashed #94a3b8;margin:18px 0 12px;padding-top:6px;text-align:center;font-size:10px;color:#64748b;\">— Page Break —</div>");
             }
             sb.append("<div style=\"margin-bottom:").append(esc(spacing)).append(";\">");
-            sb.append("<h4 style=\"font-size:13px;font-weight:700;color:#0f172a;margin:10px 0 5px;\">").append(esc(sec.sectionTitle())).append("</h4>");
+            sb.append("<h4 style=\"font-size:13.5px;font-weight:700;color:#0f172a;margin:10px 0 5px;\">").append(esc(sec.sectionTitle())).append("</h4>");
 
-            if ("RESPONSIBILITIES".equalsIgnoreCase(sec.sectionKey()) || sec.content().contains("{{responsibilitiesList}}")) {
-                sb.append("<ul style=\"margin:4px 0 8px 18px;padding:0;\">");
+            boolean hasRespToken = sec.content().contains("{{responsibilitiesList}}");
+            String resolved = applyVars(sec.content().replace("{{responsibilitiesList}}", ""), vars).trim();
+            if (!resolved.isBlank()) {
+                sb.append("<div style=\"white-space:pre-line;color:#1e293b;\">").append(esc(resolved)).append("</div>");
+            }
+            if ((hasRespToken || "ROLES_RESPONSIBILITIES".equalsIgnoreCase(sec.sectionKey()) || "RESPONSIBILITIES".equalsIgnoreCase(sec.sectionKey()))
+                    && responsibilities != null && !responsibilities.isEmpty()) {
+                sb.append("<ul style=\"margin:6px 0 8px 20px;padding:0;\">");
                 for (OfferDocumentModels.ResponsibilityItem item : responsibilities) {
-                    sb.append("<li style=\"margin-bottom:4px;\"><strong>").append(esc(item.title())).append(":</strong> ")
+                    sb.append("<li style=\"margin-bottom:3px;\"><strong>").append(esc(item.title())).append(":</strong> ")
                       .append(esc(item.description())).append("</li>");
                 }
                 sb.append("</ul>");
-            } else {
-                String resolved = applyVars(sec.content(), vars);
-                sb.append("<div style=\"white-space:pre-line;color:#1e293b;\">").append(esc(resolved)).append("</div>");
             }
             sb.append("</div>");
         }
 
-        // Acceptance & Signatory Block
-        sb.append("<div style=\"display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:26px;padding-top:16px;border-top:1px solid #cbd5e1;\">");
+        // Candidate Acceptance & Signatory Block
+        sb.append("<div style=\"margin-top:20px;padding-top:14px;border-top:1px solid #cbd5e1;\">");
+        sb.append("<div style=\"font-weight:700;text-transform:uppercase;margin-bottom:6px;\">CANDIDATE ACCEPTANCE</div>");
+        sb.append("<p style=\"margin-bottom:18px;\">I, <strong>").append(esc(offer.getCandidate().getFullName()))
+          .append("</strong>, hereby accept the employment offer from ").append(esc(settings.getCompanyName()))
+          .append(" and agree to the applicable terms and conditions stated in this letter.</p>");
+
+        sb.append("<div style=\"display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin-bottom:18px;\">");
         sb.append("<div>")
-          .append("<div style=\"font-weight:700;color:#0f172a;margin-bottom:8px;\">For ").append(esc(settings.getCompanyName())).append("</div>");
+          .append("<div style=\"font-weight:700;margin-bottom:8px;\">For ").append(esc(settings.getCompanyName().toUpperCase())).append("</div>")
+          .append("<div style=\"display:flex;align-items:center;gap:12px;margin-bottom:6px;\">");
         if (settings.getSignatureImagePath() != null && !settings.getSignatureImagePath().isBlank()
                 && (styling == null || !Boolean.FALSE.equals(styling.showSignature()))) {
-            sb.append("<img src=\"").append(esc(baseApiUrl)).append("/company/branding-asset/signature\" alt=\"Signature\" style=\"height:44px;object-fit:contain;margin-bottom:4px;\"/>");
-        } else {
-            sb.append("<div style=\"height:38px;\"></div>");
+            sb.append("<img src=\"").append(esc(baseApiUrl)).append("/company/branding-asset/signature\" alt=\"Signature\" style=\"height:46px;object-fit:contain;\"/>");
         }
         if (settings.getCompanySealPath() != null && !settings.getCompanySealPath().isBlank()
                 && (styling == null || !Boolean.FALSE.equals(styling.showSeal()))) {
-            sb.append("<img src=\"").append(esc(baseApiUrl)).append("/company/branding-asset/seal\" alt=\"Seal\" style=\"height:48px;object-fit:contain;margin-left:10px;\"/>");
+            sb.append("<img src=\"").append(esc(baseApiUrl)).append("/company/branding-asset/seal\" alt=\"Seal\" style=\"height:54px;object-fit:contain;\"/>");
         }
-        sb.append("<div style=\"border-top:1px solid #475569;padding-top:4px;font-size:12px;\">")
-          .append("<strong>").append(esc(nullSafe(settings.getAuthorizedSignatoryName()))).append("</strong><br/>")
-          .append(esc(nullSafe(settings.getAuthorizedSignatoryDesignation())))
+        sb.append("</div>")
+          .append("<div style=\"font-size:12.5px;\">")
+          .append("<div>").append(esc(nullSafe(settings.getAuthorizedSignatoryName()))).append("</div>")
+          .append("<div>").append(esc(nullSafe(settings.getAuthorizedSignatoryDesignation()))).append("</div>")
           .append("</div></div>");
 
-        sb.append("<div>")
-          .append("<div style=\"font-weight:700;color:#0f172a;margin-bottom:8px;\">Candidate Acceptance & Declaration</div>")
-          .append("<div style=\"font-size:11.5px;color:#334155;margin-bottom:24px;\">I accept the above offer and agree to abide by the terms and policies of ")
-          .append(esc(settings.getCompanyName())).append(".</div>")
-          .append("<div style=\"border-top:1px solid #475569;padding-top:4px;font-size:12px;\">")
-          .append("<strong>").append(esc(offer.getCandidate().getFullName())).append("</strong><br/>Date: ______________________")
+        sb.append("<div style=\"min-width:220px;font-size:12px;\">")
+          .append("<div style=\"height:42px;\"></div>")
+          .append("<div style=\"border-top:1px solid #475569;padding-top:4px;\">")
+          .append("<strong>").append(esc(offer.getCandidate().getFullName())).append("</strong><br/>Candidate Signature &amp; Date")
           .append("</div></div>");
         sb.append("</div>");
 
-        // Footer
-        if (footerText != null && !footerText.isBlank()) {
-            sb.append("<div style=\"margin-top:24px;padding-top:8px;border-top:1px solid #e2e8f0;text-align:center;font-size:10.5px;color:#64748b;\">")
-              .append(esc(applyVars(footerText, vars))).append("</div>");
-        }
+        // HR Contacts for Queries
+        sb.append("<div style=\"margin-top:14px;font-size:12.5px;\">")
+          .append("<div style=\"font-weight:700;margin-bottom:4px;\">For any queries or clarification, please contact:</div>")
+          .append("<div style=\"white-space:pre-line;font-weight:700;line-height:1.6;\">").append(esc(hrContacts)).append("</div>")
+          .append("</div>");
+        sb.append("</div>");
+
+        // Bottom Wave Banner
+        sb.append("<div style=\"margin-top:24px;padding:10px 18px;background:linear-gradient(90deg,#0f172a 0%,#1e3a8a 55%,#7e22ce 100%);color:#ffffff;font-family:Arial,sans-serif;font-size:10px;font-weight:600;letter-spacing:0.8px;display:flex;justify-content:space-between;border-radius:0 0 4px 4px;\">")
+          .append("<span>").append(esc(footerText != null && !footerText.isBlank() ? footerText : "IDEAS / WEBSITES / BRANDS / GROWTH")).append("</span>")
+          .append("<span>LET'S BUILD SOMETHING GREAT</span>")
+          .append("</div>");
 
         sb.append("</div>");
         return sb.toString();
@@ -186,9 +222,11 @@ public class OfferDocumentRenderer {
         vars.put("designation", offer.getEffectiveDesignation());
         vars.put("departmentName", offer.getDepartment().getName());
         vars.put("employmentType", nullSafe(offer.getEmploymentType()));
-        vars.put("workMode", firstNonBlank(offer.getWorkMode(), "As assigned", ""));
+        vars.put("workMode", firstNonBlank(offer.getWorkMode(), "Work From Home or Work From Office", ""));
         vars.put("workLocation", firstNonBlank(offer.getWorkLocation(), "Bengaluru / Remote", ""));
         vars.put("joiningDate", offer.getJoiningDate() != null ? DATE_FMT.format(offer.getJoiningDate()) : "To be confirmed");
+        vars.put("offerExpiryDate", offer.getExpiryDate() != null ? DATE_FMT.format(offer.getExpiryDate())
+                : (offer.getJoiningDate() != null ? DATE_FMT.format(offer.getJoiningDate()) : "the joining date"));
         vars.put("workingDays", firstNonBlank(offer.getWorkingDays(), "As per company schedule", ""));
         vars.put("workingHours", firstNonBlank(offer.getWorkingHours(), "Standard shift hours", ""));
         vars.put("reportingManager", firstNonBlank(offer.getReportingManager(), offer.getReportingAuthority(), "Reporting Manager"));
@@ -211,12 +249,16 @@ public class OfferDocumentRenderer {
         if (comp == null) return "As mutually agreed.";
         StringBuilder sb = new StringBuilder();
         String cur = comp.currency() != null ? comp.currency() : "INR";
-        sb.append("Compensation Model: ").append(comp.compensationType().replace('_', ' '));
-        if (comp.monthlySalary() != null) sb.append(" | Monthly Salary: ").append(cur).append(" ").append(fmtNum(comp.monthlySalary()));
+        if (comp.salaryRange() != null && !comp.salaryRange().isBlank()) {
+            sb.append("Monthly Salary/Stipend: ").append(comp.salaryRange());
+        } else if (comp.monthlySalary() != null) {
+            sb.append("Monthly Salary: ").append(cur).append(" ").append(fmtNum(comp.monthlySalary()));
+        } else if (comp.monthlyStipend() != null) {
+            sb.append("Monthly Stipend: ").append(cur).append(" ").append(fmtNum(comp.monthlyStipend()));
+        }
         if (comp.annualCtc() != null) sb.append(" | Annual CTC: ").append(cur).append(" ").append(fmtNum(comp.annualCtc()));
-        if (comp.monthlyStipend() != null) sb.append(" | Monthly Stipend: ").append(cur).append(" ").append(fmtNum(comp.monthlyStipend()));
         if (comp.hourlyRate() != null) sb.append(" | Hourly Rate: ").append(cur).append(" ").append(fmtNum(comp.hourlyRate()));
-        if (comp.commissionPercentage() != null) sb.append(" | Commission Rate: ").append(comp.commissionPercentage()).append("% on eligible verified total team sales");
+        if (comp.commissionPercentage() != null) sb.append("Commission Rate: ").append(comp.commissionPercentage()).append("% on eligible verified total team sales");
         if (comp.conversionCalculationMethod() != null) {
             String methodLabel = "PROGRESSIVE_SLAB".equals(comp.conversionCalculationMethod())
                     ? "Progressive Slab-Wise Calculation"
@@ -234,28 +276,37 @@ public class OfferDocumentRenderer {
     private String renderCompensationHtml(OfferDocumentModels.CompensationSnapshot comp) {
         StringBuilder sb = new StringBuilder();
         String cur = comp.currency() != null ? comp.currency() : "INR";
-        sb.append("<table style=\"width:100%;border-collapse:collapse;margin-bottom:10px;font-size:12px;\">");
-        addTableRow(sb, "Compensation Type", comp.compensationType().replace('_', ' '),
-                "Payment Frequency", nullSafe(comp.paymentFrequency()));
-        if (comp.monthlySalary() != null || comp.annualCtc() != null) {
-            addTableRow(sb, "Monthly Salary", comp.monthlySalary() != null ? cur + " " + fmtNum(comp.monthlySalary()) : "N/A",
-                    "Annual CTC", comp.annualCtc() != null ? cur + " " + fmtNum(comp.annualCtc()) : "N/A");
+        String sym = "INR".equalsIgnoreCase(cur) ? "₹" : cur + " ";
+        sb.append("<p style=\"margin:0 0 6px;\">Your salary or stipend will be as follows:</p>");
+        sb.append("<ul style=\"margin:4px 0 10px 20px;padding:0;line-height:1.65;\">");
+
+        if (comp.salaryRange() != null && !comp.salaryRange().isBlank()) {
+            addBullet(sb, "Monthly Salary/Stipend", comp.salaryRange());
+        } else if (comp.monthlySalary() != null) {
+            addBullet(sb, "Monthly Salary/Stipend", sym + fmtNum(comp.monthlySalary()));
+        } else if (comp.monthlyStipend() != null) {
+            addBullet(sb, "Monthly Stipend", sym + fmtNum(comp.monthlyStipend()));
         }
-        if (comp.monthlyStipend() != null || comp.hourlyRate() != null) {
-            addTableRow(sb, "Monthly Stipend", comp.monthlyStipend() != null ? cur + " " + fmtNum(comp.monthlyStipend()) : "N/A",
-                    "Hourly Rate", comp.hourlyRate() != null ? cur + " " + fmtNum(comp.hourlyRate()) : "N/A");
+        if (comp.annualCtc() != null) {
+            addBullet(sb, "Annual CTC (if applicable)", sym + fmtNum(comp.annualCtc()));
+        }
+        if (comp.hourlyRate() != null) {
+            addBullet(sb, "Hourly Rate", sym + fmtNum(comp.hourlyRate()));
         }
         if (comp.commissionPercentage() != null) {
-            addTableRow(sb, "Commission Percentage", comp.commissionPercentage() + "% of Eligible Verified Team Sales",
-                    "Fixed Salary", "Not Applicable (unless configured)");
+            addBullet(sb, "Commission Percentage", comp.commissionPercentage() + "% on eligible verified total team sales");
+            addBullet(sb, "Fixed Monthly Salary", "Not Applicable (unless explicitly configured)");
         }
         if (comp.conversionCalculationMethod() != null) {
             String methodLabel = "PROGRESSIVE_SLAB".equals(comp.conversionCalculationMethod())
                     ? "Progressive Slab-Wise Calculation"
                     : "Final Slab Rate Applied to All Eligible Conversions";
-            addTableRow(sb, "Slab Calculation Method", methodLabel, "Fixed Salary", comp.monthlySalary() != null ? cur + " " + fmtNum(comp.monthlySalary()) : "Not Applicable");
+            addBullet(sb, "Slab Calculation Method", methodLabel);
         }
-        sb.append("</table>");
+        if (comp.paymentFrequency() != null) {
+            addBullet(sb, "Payment Frequency", comp.paymentFrequency());
+        }
+        sb.append("</ul>");
 
         if (comp.slabs() != null && !comp.slabs().isEmpty()) {
             sb.append("<div style=\"font-weight:600;font-size:12px;margin:6px 0 4px;\">Conversion Payment Slab Schedule:</div>");
@@ -268,14 +319,12 @@ public class OfferDocumentRenderer {
                 String range = sl.maxUnits() != null ? sl.minUnits() + " – " + sl.maxUnits() : sl.minUnits() + " and above";
                 sb.append("<tr><td style=\"padding:5px 8px;border:1px solid #cbd5e1;\">").append(esc(range)).append("</td>")
                   .append("<td style=\"padding:5px 8px;border:1px solid #cbd5e1;text-align:right;font-weight:600;\">")
-                  .append(cur).append(" ").append(fmtNum(sl.ratePerUnit())).append("</td></tr>");
+                  .append(sym).append(fmtNum(sl.ratePerUnit())).append("</td></tr>");
             }
             sb.append("</tbody></table>");
         }
 
-        if (comp.incentiveDetails() != null && !comp.incentiveDetails().isBlank()) {
-            sb.append("<div style=\"font-size:11.5px;margin-bottom:4px;\"><strong>Incentives / Formula:</strong> ").append(esc(comp.incentiveDetails())).append("</div>");
-        }
+        sb.append("<p style=\"margin:4px 0 10px;\">The detailed salary structure, payment schedule, and applicable benefits will be communicated separately or provided in the compensation annexure.</p>");
         if (comp.verificationCriteria() != null && !comp.verificationCriteria().isBlank()) {
             sb.append("<div style=\"font-size:11.5px;margin-bottom:4px;\"><strong>Verification Criteria:</strong> ").append(esc(comp.verificationCriteria())).append("</div>");
         }
@@ -288,13 +337,15 @@ public class OfferDocumentRenderer {
         return sb.toString();
     }
 
-    private void addTableRow(StringBuilder sb, String k1, String v1, String k2, String v2) {
-        sb.append("<tr>")
-          .append("<td style=\"padding:6px 8px;border:1px solid #cbd5e1;background:#f8fafc;font-weight:600;width:22%;\">").append(esc(k1)).append("</td>")
-          .append("<td style=\"padding:6px 8px;border:1px solid #cbd5e1;width:28%;\">").append(esc(v1)).append("</td>")
-          .append("<td style=\"padding:6px 8px;border:1px solid #cbd5e1;background:#f8fafc;font-weight:600;width:22%;\">").append(esc(k2)).append("</td>")
-          .append("<td style=\"padding:6px 8px;border:1px solid #cbd5e1;width:28%;\">").append(esc(v2)).append("</td>")
-          .append("</tr>");
+    private void addBullet(StringBuilder sb, String label, String value) {
+        sb.append("<li><strong>").append(esc(label)).append(":</strong> ").append(esc(value)).append("</li>");
+    }
+
+    private String defaultHeaderTitle(String deptCode) {
+        return switch (deptCode) {
+            case "FREELANCE_HR" -> "FREELANCE APPOINTMENT AND OFFER LETTER";
+            default -> "OFFER LETTER";
+        };
     }
 
     public String applyVars(String text, Map<String, String> vars) {
@@ -304,14 +355,6 @@ public class OfferDocumentRenderer {
             out = out.replace("{{" + e.getKey() + "}}", e.getValue() != null ? e.getValue() : "");
         }
         return out;
-    }
-
-    private String defaultHeaderTitle(String deptCode) {
-        return switch (deptCode) {
-            case "FREELANCE_HR" -> "FREELANCE APPOINTMENT AND OFFER LETTER";
-            case "TELECALLER" -> "OFFER LETTER";
-            default -> "OFFER OF EMPLOYMENT";
-        };
     }
 
     private String fmtNum(BigDecimal v) {
