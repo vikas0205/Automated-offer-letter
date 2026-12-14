@@ -201,7 +201,7 @@ UNION ALL SELECT cs.id, 2, 11, 20, 400.00, 0, '11-20 Conversions' FROM compensat
 UNION ALL SELECT cs.id, 3, 21, 30, 500.00, 0, '21-30 Conversions' FROM compensation_structures cs WHERE cs.code = 'COMP_TELECALLER_SALES'
 UNION ALL SELECT cs.id, 4, 31, 40, 600.00, 0, '31-40 Conversions' FROM compensation_structures cs WHERE cs.code = 'COMP_TELECALLER_SALES'
 UNION ALL SELECT cs.id, 5, 41, 50, 700.00, 0, '41-50 Conversions' FROM compensation_structures cs WHERE cs.code = 'COMP_TELECALLER_SALES'
-UNION ALL SELECT cs.id, 6, 51, NULL, 800.00, 0, '51 and above Conversions' FROM compensation_structures cs WHERE cs.code = 'COMP_TELECALLER_SALES';
+UNION ALL SELECT cs.id, 6, 51, CAST(NULL AS INTEGER), 800.00, 0, '51 and above Conversions' FROM compensation_structures cs WHERE cs.code = 'COMP_TELECALLER_SALES';
 
 -- 7. Default Job Responsibilities
 INSERT INTO job_responsibilities (department_id, designation_id, title, description, sort_order, is_default)
@@ -223,9 +223,9 @@ UNION ALL SELECT d.id, (SELECT id FROM designations WHERE code = 'TECH_AIML'), '
 UNION ALL SELECT d.id, (SELECT id FROM designations WHERE code = 'TECH_AIML'), 'Production Integration', 'Integrate AI/ML solutions into production applications and document development activities.', 4, TRUE FROM departments d WHERE d.code = 'TECHNICAL';
 
 INSERT INTO job_responsibilities (department_id, designation_id, title, description, sort_order, is_default)
-SELECT d.id, NULL, 'Application Development', 'Design, implement, and maintain clean, modular, and scalable software components.', 1, TRUE FROM departments d WHERE d.code = 'TECHNICAL'
-UNION ALL SELECT d.id, NULL, 'API & Database Work', 'Build and integrate backend/frontend modules and ensure reliable data persistence.', 2, TRUE FROM departments d WHERE d.code = 'TECHNICAL'
-UNION ALL SELECT d.id, NULL, 'Quality & Collaboration', 'Participate in testing, debugging, sprint reviews, and maintain technical documentation.', 3, TRUE FROM departments d WHERE d.code = 'TECHNICAL';
+SELECT d.id, CAST(NULL AS BIGINT), 'Application Development', 'Design, implement, and maintain clean, modular, and scalable software components.', 1, TRUE FROM departments d WHERE d.code = 'TECHNICAL'
+UNION ALL SELECT d.id, CAST(NULL AS BIGINT), 'API & Database Work', 'Build and integrate backend/frontend modules and ensure reliable data persistence.', 2, TRUE FROM departments d WHERE d.code = 'TECHNICAL'
+UNION ALL SELECT d.id, CAST(NULL AS BIGINT), 'Quality & Collaboration', 'Participate in testing, debugging, sprint reviews, and maintain technical documentation.', 3, TRUE FROM departments d WHERE d.code = 'TECHNICAL';
 
 INSERT INTO job_responsibilities (department_id, designation_id, title, description, sort_order, is_default)
 SELECT d.id, (SELECT id FROM designations WHERE code = 'HR_FREELANCE_TL'), 'Team Recruitment and Formation', 'Recruit suitable team members, contact potential candidates, explain responsibilities and payment structure, and coordinate candidate registration (reference target team size: 10 members).', 1, TRUE FROM departments d WHERE d.code = 'FREELANCE_HR'
