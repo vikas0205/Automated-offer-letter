@@ -460,6 +460,7 @@ export function OfferGeneratorPage() {
                       setDepartmentId(d.id);
                       setDesignationId('');
                       setCandidateId(0);
+                      setCandidateSearch('');
                     }}
                     className={`text-left rounded-xl border border-l-4 p-4 ${t.border} ${
                       selected ? 'ring-2 ring-blue-900 bg-slate-50' : 'bg-white'
@@ -579,6 +580,14 @@ export function OfferGeneratorPage() {
                         onClick={() => {
                           setCandidateId(c.id);
                           setCandidateSearch(`${c.fullName} (${c.candidateCode})`);
+                          if (!designationId && c.designationId) {
+                            setDesignationId(String(c.designationId));
+                          } else if (!designationId && !customDesignation && c.customDesignation) {
+                            setCustomDesignation(c.customDesignation);
+                          }
+                          if (c.employmentPreference) {
+                            setEmploymentType(c.employmentPreference);
+                          }
                           setCandidateDropdownOpen(false);
                           setQuickAddOpen(false);
                         }}
