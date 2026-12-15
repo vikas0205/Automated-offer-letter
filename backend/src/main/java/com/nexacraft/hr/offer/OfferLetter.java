@@ -17,6 +17,9 @@ public class OfferLetter {
     @Column(name = "offer_number", nullable = false, unique = true, length = 60)
     private String offerNumber;
 
+    @Column(name = "employee_code", length = 40)
+    private String employeeCode;
+
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "candidate_id", nullable = false)
     private Candidate candidate;
@@ -163,6 +166,8 @@ public class OfferLetter {
     public Long getId() { return id; }
     public String getOfferNumber() { return offerNumber; }
     public void setOfferNumber(String offerNumber) { this.offerNumber = offerNumber; }
+    public String getEmployeeCode() { return employeeCode; }
+    public void setEmployeeCode(String employeeCode) { this.employeeCode = employeeCode; }
     public Candidate getCandidate() { return candidate; }
     public void setCandidate(Candidate candidate) { this.candidate = candidate; }
     public Department getDepartment() { return department; }

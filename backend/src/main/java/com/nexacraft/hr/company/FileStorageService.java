@@ -2,6 +2,7 @@ package com.nexacraft.hr.company;
 
 import com.nexacraft.hr.common.Exceptions;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
 import org.springframework.stereotype.Service;
@@ -90,6 +91,25 @@ public class FileStorageService {
         } catch (IOException e) {
             return null;
         }
+    }
+
+    public byte[] readLogoBytesOrDefault(String relativePath) {
+        byte[] custom = readBytes(relativePath);
+        if (custom != null && custom.length > 0) return custom;
+        try {
+            ClassPathResource res = new ClassPathResource("branding/nexacraft-logo.png");
+            if (res.exists()) return res.getInputStream().readAllBytes();
+        } catch (IOException ignored) {}
+        return null;
+    }
+
+    public Resource loadLogoResourceOrDefault(String relativePath) {
+        if (exists(relativePath)) {
+            return loadAsResource(relativePath);
+        }
+        ClassPathResource res = new ClassPathResource("branding/nexacraft-logo.png");
+        if (res.exists()) return res;
+        throw new Exceptions.ResourceNotFoundException("Default company logo not found");
     }
 
     public boolean exists(String relativePath) {

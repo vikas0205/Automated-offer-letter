@@ -19,6 +19,8 @@ import com.nexacraft.hr.document.ApachePoiDocxOfferGenerator;
 import com.nexacraft.hr.document.OfferDocumentModels;
 import com.nexacraft.hr.document.OfferDocumentRenderer;
 import com.nexacraft.hr.document.OpenPdfOfferGenerator;
+import com.nexacraft.hr.employee.Employee;
+import com.nexacraft.hr.employee.EmployeeRepository;
 import com.nexacraft.hr.notification.NotificationService;
 import com.nexacraft.hr.security.UserPrincipal;
 import com.nexacraft.hr.template.OfferLetterTemplate;
@@ -47,6 +49,7 @@ public class OfferService {
     private final ApprovalHistoryRepository historyRepository;
     private final DocumentVersionRepository versionRepository;
     private final CandidateRepository candidateRepository;
+    private final EmployeeRepository employeeRepository;
     private final DepartmentRepository departmentRepository;
     private final DesignationRepository designationRepository;
     private final OfferLetterTemplateRepository templateRepository;
@@ -66,6 +69,7 @@ public class OfferService {
             ApprovalHistoryRepository historyRepository,
             DocumentVersionRepository versionRepository,
             CandidateRepository candidateRepository,
+            EmployeeRepository employeeRepository,
             DepartmentRepository departmentRepository,
             DesignationRepository designationRepository,
             OfferLetterTemplateRepository templateRepository,
@@ -84,6 +88,7 @@ public class OfferService {
         this.historyRepository = historyRepository;
         this.versionRepository = versionRepository;
         this.candidateRepository = candidateRepository;
+        this.employeeRepository = employeeRepository;
         this.departmentRepository = departmentRepository;
         this.designationRepository = designationRepository;
         this.templateRepository = templateRepository;
@@ -129,6 +134,7 @@ public class OfferService {
     public record OfferDto(
             Long id,
             String offerNumber,
+            String employeeCode,
             Long candidateId,
             String candidateCode,
             String candidateName,
@@ -241,6 +247,10 @@ public class OfferService {
 
         OfferLetter o = new OfferLetter();
         o.setOfferNumber(sequenceService.nextOfferNumber(dept.getCode()));
+        String empCode = employeeRepository.findFirstByCandidateIdOrderByCreatedAtDesc(candidate.getId())
+                .map(Employee::getEmployeeCode)
+                .orElseGet(sequenceService::nextEmployeeCode);
+        o.setEmployeeCode(empCode);
         o.setCandidate(candidate);
         o.setDepartment(dept);
         o.setStatus("DRAFT");
@@ -303,6 +313,10 @@ public class OfferService {
                 .orElseThrow(() -> new Exceptions.ResourceNotFoundException("Department not found"));
         OfferLetter temp = new OfferLetter();
         temp.setOfferNumber("PREVIEW-" + dept.getCode());
+        String previewEmpCode = employeeRepository.findFirstByCandidateIdOrderByCreatedAtDesc(candidate.getId())
+                .map(Employee::getEmployeeCode)
+                .orElse("NC-OFF-" + LocalDate.now().getYear() + "-XXXX");
+        temp.setEmployeeCode(previewEmpCode);
         temp.setCandidate(candidate);
         temp.setDepartment(dept);
         if (req.designationId() != null) {
@@ -701,8 +715,15 @@ public class OfferService {
         OfferDocumentModels.StylingConfig styling = o.getCustomStylingJson() != null
                 ? readJson(o.getCustomStylingJson(), new TypeReference<>() {}) : null;
 
+        String resolvedEmpCode = o.getEmployeeCode();
+        if (resolvedEmpCode == null || resolvedEmpCode.isBlank()) {
+            resolvedEmpCode = employeeRepository.findByOfferLetterId(o.getId())
+                    .map(Employee::getEmployeeCode)
+                    .orElse(null);
+        }
+
         return new OfferDto(
-                o.getId(), o.getOfferNumber(),
+                o.getId(), o.getOfferNumber(), resolvedEmpCode,
                 o.getCandidate().getId(), o.getCandidate().getCandidateCode(), o.getCandidate().getFullName(), o.getCandidate().getEmail(),
                 o.getDepartment().getId(), o.getDepartment().getCode(), o.getDepartment().getName(), o.getDepartment().getThemeColor(),
                 o.getDesignation() != null ? o.getDesignation().getId() : null, o.getEffectiveDesignation(),

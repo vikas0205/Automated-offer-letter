@@ -52,7 +52,7 @@ public class OpenPdfOfferGenerator {
             PdfWriter writer = PdfWriter.getInstance(doc, out);
 
             byte[] logoBytes = (styling == null || !Boolean.FALSE.equals(styling.showLogo()))
-                    ? fileStorageService.readBytes(settings.getLogoPath()) : null;
+                    ? fileStorageService.readLogoBytesOrDefault(settings.getLogoPath()) : null;
 
             writer.setPageEvent(new NexacraftLetterheadEvent(settings, logoBytes, styling));
             doc.open();
@@ -124,7 +124,10 @@ public class OpenPdfOfferGenerator {
             com.lowagie.text.List empList = new com.lowagie.text.List(com.lowagie.text.List.UNORDERED);
             empList.setIndentationLeft(16);
             addBullet(empList, "Candidate Name", offer.getCandidate().getFullName(), fBodyBold, fBody);
-            addBullet(empList, "Candidate / Employee ID", offer.getCandidate().getCandidateCode(), fBodyBold, fBody);
+            addBullet(empList, "Candidate ID", offer.getCandidate().getCandidateCode(), fBodyBold, fBody);
+            if (offer.getEmployeeCode() != null && !offer.getEmployeeCode().isBlank()) {
+                addBullet(empList, "Employee ID", offer.getEmployeeCode(), fBodyBold, fBody);
+            }
             addBullet(empList, "Designation", offer.getEffectiveDesignation(), fBodyBold, fBody);
             addBullet(empList, "Department", offer.getDepartment().getName(), fBodyBold, fBody);
             addBullet(empList, "Employment Type", offer.getEmploymentType(), fBodyBold, fBody);
@@ -369,13 +372,13 @@ public class OpenPdfOfferGenerator {
             try {
                 if (logoBytes != null) {
                     Image logo = Image.getInstance(logoBytes);
-                    logo.scaleToFit(46, 38);
-                    logo.setAbsolutePosition(44, h - 78);
+                    logo.scaleToFit(50, 48);
+                    logo.setAbsolutePosition(44, h - 85);
                     cb.addImage(logo);
                 }
             } catch (Exception ignored) {}
 
-            float brandX = logoBytes != null ? 98 : 44;
+            float brandX = logoBytes != null ? 102 : 44;
             cb.beginText();
             cb.setFontAndSize(bfBold, 17);
             cb.setColorFill(SLATE_DARK);

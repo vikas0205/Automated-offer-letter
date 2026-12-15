@@ -74,10 +74,11 @@ public class ApachePoiDocxOfferGenerator {
             lh.setWidth("100%");
             XWPFTableRow lhRow = lh.getRow(0);
             XWPFParagraph leftP = lhRow.getCell(0).getParagraphs().get(0);
-            byte[] logoBytes = fileStorageService.readBytes(settings.getLogoPath());
-            if (logoBytes != null && (styling == null || !Boolean.FALSE.equals(styling.showLogo()))) {
+            byte[] logoBytes = (styling == null || !Boolean.FALSE.equals(styling.showLogo()))
+                    ? fileStorageService.readLogoBytesOrDefault(settings.getLogoPath()) : null;
+            if (logoBytes != null) {
                 XWPFRun imgRun = leftP.createRun();
-                imgRun.addPicture(new ByteArrayInputStream(logoBytes), Document.PICTURE_TYPE_PNG, "logo.png", Units.toEMU(50), Units.toEMU(40));
+                imgRun.addPicture(new ByteArrayInputStream(logoBytes), Document.PICTURE_TYPE_PNG, "logo.png", Units.toEMU(48), Units.toEMU(48));
                 imgRun.addBreak();
             }
             XWPFRun orgRun = leftP.createRun();
@@ -180,7 +181,10 @@ public class ApachePoiDocxOfferGenerator {
             // 1. Employment Details
             addHeading(doc, "1. Employment Details");
             addBullet(doc, "Candidate Name", offer.getCandidate().getFullName());
-            addBullet(doc, "Candidate / Employee ID", offer.getCandidate().getCandidateCode());
+            addBullet(doc, "Candidate ID", offer.getCandidate().getCandidateCode());
+            if (offer.getEmployeeCode() != null && !offer.getEmployeeCode().isBlank()) {
+                addBullet(doc, "Employee ID", offer.getEmployeeCode());
+            }
             addBullet(doc, "Designation", offer.getEffectiveDesignation());
             addBullet(doc, "Department", offer.getDepartment().getName());
             addBullet(doc, "Employment Type", offer.getEmploymentType());

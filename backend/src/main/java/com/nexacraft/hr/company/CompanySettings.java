@@ -62,7 +62,7 @@ public class CompanySettings {
     private String candidatePrefix = "NEX";
 
     @Column(name = "employee_prefix", nullable = false, length = 30)
-    private String employeePrefix = "NEX-EMP";
+    private String employeePrefix = "NC-OFF";
 
     @Column(name = "smtp_enabled", nullable = false)
     private boolean smtpEnabled = false;

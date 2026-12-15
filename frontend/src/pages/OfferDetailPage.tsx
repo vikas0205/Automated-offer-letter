@@ -109,6 +109,9 @@ export function OfferDetailPage() {
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-xl font-bold text-slate-900">{o.offerNumber}</h2>
+              {o.employeeCode && (
+                <Badge className="bg-indigo-50 text-indigo-800 border border-indigo-200">{o.employeeCode}</Badge>
+              )}
               <Badge className={theme.badge}>{o.departmentName}</Badge>
               <Badge className={getStatusBadgeClass(o.status)}>{o.status}</Badge>
               <Badge className="bg-slate-100 text-slate-700">v{o.currentVersion}</Badge>

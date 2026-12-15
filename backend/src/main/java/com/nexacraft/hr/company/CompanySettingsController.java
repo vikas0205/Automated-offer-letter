@@ -48,8 +48,14 @@ public class CompanySettingsController {
     @GetMapping("/branding-asset/{type}")
     public ResponseEntity<Resource> serveBrandingAsset(@PathVariable String type) {
         CompanySettings s = service.get();
+        if ("logo".equalsIgnoreCase(type)) {
+            Resource res = fileStorageService.loadLogoResourceOrDefault(s.getLogoPath());
+            String path = s.getLogoPath();
+            MediaType mt = (path != null && (path.endsWith(".jpg") || path.endsWith(".jpeg")))
+                    ? MediaType.IMAGE_JPEG : MediaType.IMAGE_PNG;
+            return ResponseEntity.ok().contentType(mt).body(res);
+        }
         String path = switch (type.toLowerCase()) {
-            case "logo" -> s.getLogoPath();
             case "signature" -> s.getSignatureImagePath();
             case "seal" -> s.getCompanySealPath();
             default -> null;

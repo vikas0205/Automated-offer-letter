@@ -206,6 +206,7 @@ export interface CompensationSnapshot {
 export interface OfferLetter {
   id: number;
   offerNumber: string;
+  employeeCode?: string | null;
   candidateId: number;
   candidateCode: string;
   candidateName: string;

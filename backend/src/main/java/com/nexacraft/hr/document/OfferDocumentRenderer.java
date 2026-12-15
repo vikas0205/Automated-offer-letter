@@ -55,11 +55,8 @@ public class OfferDocumentRenderer {
         // Letterhead
         sb.append("<div style=\"display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #2563eb;padding-bottom:14px;margin-bottom:14px;\">");
         sb.append("<div style=\"display:flex;align-items:center;gap:12px;\">");
-        if (settings.getLogoPath() != null && !settings.getLogoPath().isBlank()
-                && (styling == null || !Boolean.FALSE.equals(styling.showLogo()))) {
-            sb.append("<img src=\"").append(esc(baseApiUrl)).append("/company/branding-asset/logo\" alt=\"Logo\" style=\"height:52px;object-fit:contain;\"/>");
-        } else {
-            sb.append("<div style=\"width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,#1e3a8a,#7e22ce);color:#fff;display:flex;align-items:center;justify-content:center;font-family:Arial,sans-serif;font-weight:800;font-size:20px;\">N</div>");
+        if (styling == null || !Boolean.FALSE.equals(styling.showLogo())) {
+            sb.append("<img src=\"").append(esc(baseApiUrl)).append("/company/branding-asset/logo\" alt=\"NexaCraft Logo\" style=\"height:56px;width:auto;object-fit:contain;\"/>");
         }
         sb.append("<div>")
           .append("<div style=\"font-family:Arial,sans-serif;font-size:22px;font-weight:800;color:#0f172a;letter-spacing:0.6px;line-height:1.1;\">")
@@ -113,7 +110,10 @@ public class OfferDocumentRenderer {
         sb.append("<h4 style=\"font-size:13.5px;font-weight:700;color:#0f172a;margin:12px 0 6px;\">1. Employment Details</h4>");
         sb.append("<ul style=\"margin:4px 0 12px 20px;padding:0;line-height:1.65;\">");
         addBullet(sb, "Candidate Name", offer.getCandidate().getFullName());
-        addBullet(sb, "Candidate / Employee ID", offer.getCandidate().getCandidateCode());
+        addBullet(sb, "Candidate ID", offer.getCandidate().getCandidateCode());
+        if (offer.getEmployeeCode() != null && !offer.getEmployeeCode().isBlank()) {
+            addBullet(sb, "Employee ID", offer.getEmployeeCode());
+        }
         addBullet(sb, "Designation", offer.getEffectiveDesignation());
         addBullet(sb, "Department", offer.getDepartment().getName());
         addBullet(sb, "Employment Type", offer.getEmploymentType());
@@ -217,6 +217,7 @@ public class OfferDocumentRenderer {
     ) {
         Map<String, String> vars = new LinkedHashMap<>();
         vars.put("offerNumber", nullSafe(offer.getOfferNumber()));
+        vars.put("employeeCode", nullSafe(offer.getEmployeeCode()));
         vars.put("candidateName", offer.getCandidate().getFullName());
         vars.put("candidateCode", offer.getCandidate().getCandidateCode());
         vars.put("designation", offer.getEffectiveDesignation());

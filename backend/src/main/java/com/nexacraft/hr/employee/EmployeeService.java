@@ -150,7 +150,11 @@ public class EmployeeService {
 
         Candidate cand = offer.getCandidate();
         Employee emp = new Employee();
-        emp.setEmployeeCode(sequenceService.nextEmployeeCode());
+        String empCode = (offer.getEmployeeCode() != null && !offer.getEmployeeCode().isBlank()
+                && !employeeRepository.existsByEmployeeCode(offer.getEmployeeCode()))
+                ? offer.getEmployeeCode()
+                : sequenceService.nextEmployeeCode();
+        emp.setEmployeeCode(empCode);
         emp.setCandidate(cand);
         emp.setOfferLetter(offer);
         emp.setFullName(cand.getFullName());

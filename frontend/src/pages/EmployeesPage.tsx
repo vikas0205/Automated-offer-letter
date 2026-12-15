@@ -75,7 +75,7 @@ export function EmployeesPage() {
         <CardContent className="p-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="relative">
             <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-            <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search NEX-EMP ID, name or email..." className="pl-9" />
+            <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search NC-OFF-2026-XXXX ID, name or email..." className="pl-9" />
           </div>
           <Select value={departmentId} onChange={(e) => setDepartmentId(e.target.value)}>
             <option value="">All Departments</option>

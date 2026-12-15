@@ -28,8 +28,11 @@ public class DocumentSequenceService {
     @Transactional
     public String nextEmployeeCode() {
         CompanySettings settings = getSettings();
-        long next = increment("EMPLOYEE", settings.getEmployeePrefix(), 0);
-        return String.format("%s-%04d", settings.getEmployeePrefix(), next);
+        int year = Year.now().getValue();
+        String prefix = (settings.getEmployeePrefix() != null && !settings.getEmployeePrefix().isBlank())
+                ? settings.getEmployeePrefix().trim() : "NC-OFF";
+        long next = increment("EMPLOYEE", prefix, year);
+        return String.format("%s-%d-%04d", prefix, year, next);
     }
 
     @Transactional

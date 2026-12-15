@@ -211,6 +211,13 @@ class NexacraftHrIntegrationTest {
         long techOfferId = techOffer.get("id").asLong();
         String originalOfferNumber = techOffer.get("offerNumber").asText();
         assertThat(originalOfferNumber).startsWith("NC-TECH-");
+        String assignedEmployeeCode = techOffer.get("employeeCode").asText();
+        assertThat(assignedEmployeeCode).matches("NC-OFF-\\d{4}-\\d{4}");
+        assertThat(techOffer.get("renderedHtml").asText()).contains(assignedEmployeeCode);
+        assertThat(techOffer.get("renderedHtml").asText()).contains("/company/branding-asset/logo");
+
+        mockMvc.perform(get("/api/company/branding-asset/logo"))
+                .andExpect(status().isOk());
 
         // Submit for approval
         mockMvc.perform(post("/api/offers/" + techOfferId + "/submit")
@@ -314,7 +321,8 @@ class NexacraftHrIntegrationTest {
                 .andExpect(status().isOk())
                 .andReturn();
         JsonNode emp = objectMapper.readTree(empRes.getResponse().getContentAsString()).get("data");
-        assertThat(emp.get("employeeCode").asText()).startsWith("NEX-EMP-");
+        assertThat(emp.get("employeeCode").asText()).matches("NC-OFF-\\d{4}-\\d{4}");
+        assertThat(emp.get("employeeCode").asText()).isEqualTo(assignedEmployeeCode);
 
         // Duplicate employee creation from same offer must fail with 409
         mockMvc.perform(post("/api/employees/from-candidate/" + techCandId)
