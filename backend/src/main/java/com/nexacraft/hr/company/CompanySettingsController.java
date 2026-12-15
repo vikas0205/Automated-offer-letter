@@ -3,12 +3,15 @@ package com.nexacraft.hr.company;
 import com.nexacraft.hr.common.ApiResponse;
 import com.nexacraft.hr.security.UserPrincipal;
 import org.springframework.core.io.Resource;
+import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+
+import java.util.concurrent.TimeUnit;
 
 @RestController
 @RequestMapping("/api/company")
@@ -53,7 +56,10 @@ public class CompanySettingsController {
             String path = s.getLogoPath();
             MediaType mt = (path != null && (path.endsWith(".jpg") || path.endsWith(".jpeg")))
                     ? MediaType.IMAGE_JPEG : MediaType.IMAGE_PNG;
-            return ResponseEntity.ok().contentType(mt).body(res);
+            return ResponseEntity.ok()
+                    .cacheControl(CacheControl.maxAge(1, TimeUnit.DAYS).cachePublic())
+                    .contentType(mt)
+                    .body(res);
         }
         String path = switch (type.toLowerCase()) {
             case "signature" -> s.getSignatureImagePath();

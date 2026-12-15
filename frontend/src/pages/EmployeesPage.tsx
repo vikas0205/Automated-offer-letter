@@ -110,7 +110,7 @@ export function EmployeesPage() {
                 const theme = getDepartmentTheme(e.departmentCode);
                 return (
                   <tr key={e.id} className="hover:bg-slate-50/70">
-                    <td className="px-4 py-3 font-bold text-blue-900">{e.employeeCode}</td>
+                    <td className="px-4 py-3 font-bold text-blue-900 whitespace-nowrap">{e.employeeCode}</td>
                     <td className="px-4 py-3">
                       <div className="font-semibold text-slate-900">{e.fullName}</div>
                       <div className="text-xs text-slate-500">{e.email} • {e.phone}</div>

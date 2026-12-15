@@ -56,7 +56,7 @@ public class OfferDocumentRenderer {
         sb.append("<div style=\"display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #2563eb;padding-bottom:14px;margin-bottom:14px;\">");
         sb.append("<div style=\"display:flex;align-items:center;gap:12px;\">");
         if (styling == null || !Boolean.FALSE.equals(styling.showLogo())) {
-            sb.append("<img src=\"").append(esc(baseApiUrl)).append("/company/branding-asset/logo\" alt=\"NexaCraft Logo\" style=\"height:56px;width:auto;object-fit:contain;\"/>");
+            sb.append("<img src=\"").append(esc(baseApiUrl)).append("/company/branding-asset/logo\" alt=\"NexaCraft Logo\" style=\"height:58px;width:58px;flex-shrink:0;object-fit:contain;display:block;\"/>");
         }
         sb.append("<div>")
           .append("<div style=\"font-family:Arial,sans-serif;font-size:22px;font-weight:800;color:#0f172a;letter-spacing:0.6px;line-height:1.1;\">")
