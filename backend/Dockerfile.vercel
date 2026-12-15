@@ -6,16 +6,16 @@ COPY pom.xml .
 RUN mvn -B dependency:go-offline
 
 COPY src ./src
-RUN mvn -B package -DskipTests
+RUN mvn -B package -DskipTests && java -Djarmode=tools -jar target/nexacraft-hr-backend-1.0.0.jar extract --destination /app/extracted
 
 # Runtime stage
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
 
 RUN mkdir -p /app/storage/uploads /app/storage/documents /app/storage/branding
-COPY --from=build /app/target/*.jar app.jar
+COPY --from=build /app/extracted/ ./
 
 ENV PORT=80
 EXPOSE 80
 
-ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75.0", "-jar", "app.jar"]
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75.0", "-XX:TieredStopAtLevel=1", "-Djava.security.egd=file:/dev/./urandom", "-jar", "/app/nexacraft-hr-backend-1.0.0.jar"]

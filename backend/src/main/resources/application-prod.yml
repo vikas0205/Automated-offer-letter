@@ -1,6 +1,18 @@
 spring:
+  jmx:
+    enabled: false
+  main:
+    banner-mode: off
+  datasource:
+    hikari:
+      minimum-idle: 1
   jpa:
     show-sql: false
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    properties:
+      hibernate:
+        temp:
+          use_jdbc_metadata_defaults: false
 logging:
   level:
     com.nexacraft.hr: INFO
