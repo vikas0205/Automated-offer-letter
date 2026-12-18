@@ -39,7 +39,7 @@ services:
       - key: BOOTSTRAP_ADMIN_PASSWORD
         generateValue: true
       - key: CORS_ALLOWED_ORIGINS
-        value: https://nexacraft-hr-suite.vercel.app
+        value: https://automated-offer-letter-3cxy.vercel.app
       - key: SWAGGER_ENABLED
         value: "true"
       - key: OPENAPI_ENABLED

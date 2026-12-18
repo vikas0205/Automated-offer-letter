@@ -24,9 +24,11 @@ spring:
     driver-class-name: org.postgresql.Driver
     hikari:
       pool-name: NexaCraftHrPool
-      maximum-pool-size: ${DB_POOL_MAX_SIZE:15}
-      minimum-idle: ${DB_POOL_MIN_IDLE:2}
+      maximum-pool-size: ${DB_POOL_MAX_SIZE:10}
+      minimum-idle: ${DB_POOL_MIN_IDLE:1}
       connection-timeout: 30000
+      max-lifetime: 600000
+      keepalive-time: 180000
 
   jpa:
     open-in-view: false

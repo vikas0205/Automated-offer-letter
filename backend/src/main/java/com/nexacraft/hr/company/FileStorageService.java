@@ -23,14 +23,30 @@ public class FileStorageService {
     private final Path baseDir;
 
     public FileStorageService(@Value("${app.storage.base-dir:./storage}") String baseDirStr) {
-        this.baseDir = Paths.get(baseDirStr).toAbsolutePath().normalize();
+        Path preferred = Paths.get(baseDirStr).toAbsolutePath().normalize();
+        this.baseDir = initStorageDirectories(preferred);
+    }
+
+    private Path initStorageDirectories(Path preferred) {
         try {
-            Files.createDirectories(this.baseDir.resolve("uploads"));
-            Files.createDirectories(this.baseDir.resolve("branding"));
-            Files.createDirectories(this.baseDir.resolve("documents"));
-        } catch (IOException e) {
-            throw new IllegalStateException("Could not initialize storage directories", e);
+            createSubDirs(preferred);
+            return preferred;
+        } catch (IOException ex) {
+            Path fallback = Paths.get(System.getProperty("java.io.tmpdir"), "nexacraft-storage")
+                    .toAbsolutePath().normalize();
+            try {
+                createSubDirs(fallback);
+                return fallback;
+            } catch (IOException fallbackEx) {
+                throw new IllegalStateException("Could not initialize storage directories", fallbackEx);
+            }
         }
+    }
+
+    private void createSubDirs(Path root) throws IOException {
+        Files.createDirectories(root.resolve("uploads"));
+        Files.createDirectories(root.resolve("branding"));
+        Files.createDirectories(root.resolve("documents"));
     }
 
     public String storeUploadedFile(MultipartFile file, String subFolder, boolean imagesOnly) {
