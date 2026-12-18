@@ -18,9 +18,9 @@ spring:
       max-request-size: ${MAX_UPLOAD_SIZE:10MB}
 
   datasource:
-    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:nexacraft_hr}?sslmode=${DB_SSL_MODE:disable}
-    username: ${DB_USERNAME:postgres}
-    password: ${DB_PASSWORD:postgres}
+    url: jdbc:postgresql://${DB_HOST:${PGHOST_UNPOOLED:${PGHOST:${POSTGRES_HOST:localhost}}}}:${DB_PORT:5432}/${DB_NAME:${PGDATABASE:${POSTGRES_DATABASE:nexacraft_hr}}}?sslmode=${DB_SSL_MODE:disable}
+    username: ${DB_USERNAME:${PGUSER:${POSTGRES_USER:postgres}}}
+    password: ${DB_PASSWORD:${PGPASSWORD:${POSTGRES_PASSWORD:postgres}}}
     driver-class-name: org.postgresql.Driver
     hikari:
       pool-name: NexaCraftHrPool
