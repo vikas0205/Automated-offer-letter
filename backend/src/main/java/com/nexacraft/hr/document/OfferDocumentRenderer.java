@@ -86,7 +86,7 @@ public class OfferDocumentRenderer {
           .append("<div><strong>Offer Number:</strong> ").append(esc(offer.getOfferNumber())).append("</div>")
           .append("<div><strong>Date:</strong> ")
           .append(offer.getOfferIssueDate() != null ? DATE_FMT.format(offer.getOfferIssueDate()) : DATE_FMT.format(java.time.LocalDate.now()))
-          .append(" <span style=\"color:#64748b;font-size:11px;\">(v").append(offer.getCurrentVersion()).append(")</span></div>")
+          .append("</div>")
           .append("</div>");
 
         // Candidate Block
