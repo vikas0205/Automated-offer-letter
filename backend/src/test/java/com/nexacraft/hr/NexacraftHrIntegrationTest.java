@@ -181,6 +181,8 @@ class NexacraftHrIntegrationTest {
                 Map.entry("workingDays", "5 Days"),
                 Map.entry("workingHours", "9:30 AM - 6:30 PM"),
                 Map.entry("reportingManager", "CTO"),
+                Map.entry("reportingAuthority", "Director"),
+                Map.entry("probationPeriod", "3 Months"),
                 Map.entry("noticePeriod", "30 Days"),
                 Map.entry("subjectLine", "Offer of Employment for AI Software Developer"),
                 Map.entry("introText", "Welcome {{candidateName}} to NexaCraft."),
@@ -200,6 +202,20 @@ class NexacraftHrIntegrationTest {
                         Map.of("sectionKey", "CONFIDENTIALITY", "sectionTitle", "Confidentiality", "content", "Strict IP protection applies.", "sortOrder", 2, "enabled", true, "pageBreakBefore", true)
                 ))
         );
+
+        // Omitting required Candidate & Employment fields must return 400 (Offer Expiry Date stays optional)
+        mockMvc.perform(post("/api/offers")
+                        .header("Authorization", "Bearer " + techHrToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "candidateId", techCandId,
+                                "departmentId", techDept.getId(),
+                                "employmentType", "Full-Time",
+                                "compensation", Map.of("structureName", "X", "compensationType", "ANNUAL_CTC", "currency", "INR"),
+                                "responsibilities", List.of(),
+                                "sections", List.of()
+                        ))))
+                .andExpect(status().isBadRequest());
 
         MvcResult techOfferRes = mockMvc.perform(post("/api/offers")
                         .header("Authorization", "Bearer " + techHrToken)
@@ -358,7 +374,16 @@ class NexacraftHrIntegrationTest {
                                 Map.entry("designationId", hrTl.getId()),
                                 Map.entry("employmentType", "Freelance"),
                                 Map.entry("workMode", "100% Work From Home"),
+                                Map.entry("workLocation", "Remote / Work From Home"),
+                                Map.entry("joiningDate", LocalDate.now().plusDays(10).toString()),
+                                Map.entry("workingDays", "5-6 Days per Week"),
+                                Map.entry("workingHours", "Flexible / Daily Reporting"),
+                                Map.entry("reportingManager", "HR Operations Lead"),
+                                Map.entry("reportingAuthority", "Management"),
+                                Map.entry("probationPeriod", "1 Month"),
                                 Map.entry("noticePeriod", "15 Calendar Days"),
+                                Map.entry("subjectLine", "Freelance Appointment and Offer Letter"),
+                                Map.entry("introText", "Welcome to NexaCraft Freelance HR Team."),
                                 Map.entry("compensation", Map.of(
                                         "structureName", "Freelance 12% Commission",
                                         "compensationType", "COMMISSION_BASED",
@@ -398,7 +423,16 @@ class NexacraftHrIntegrationTest {
                                 Map.entry("designationId", telSales.getId()),
                                 Map.entry("employmentType", "Performance-Based"),
                                 Map.entry("workMode", "Work From Home"),
+                                Map.entry("workLocation", "Work From Home"),
+                                Map.entry("joiningDate", LocalDate.now().plusDays(7).toString()),
+                                Map.entry("workingDays", "6 Days per Week"),
                                 Map.entry("workingHours", "5:00 PM - 9:00 PM"),
+                                Map.entry("reportingManager", "Sales Team Lead"),
+                                Map.entry("reportingAuthority", "Head of Sales"),
+                                Map.entry("probationPeriod", "15 Days Training"),
+                                Map.entry("noticePeriod", "15 Calendar Days"),
+                                Map.entry("subjectLine", "Offer of Employment for Telecaller - Sales"),
+                                Map.entry("introText", "Welcome to NexaCraft Telecaller Sales Team."),
                                 Map.entry("compensation", Map.of(
                                         "structureName", "Telecaller Slabs",
                                         "compensationType", "CONVERSION_BASED",

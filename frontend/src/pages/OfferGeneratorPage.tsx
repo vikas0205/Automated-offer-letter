@@ -118,6 +118,7 @@ export function OfferGeneratorPage() {
   // Preview state
   const [previewHtml, setPreviewHtml] = useState('');
   const [zoom, setZoom] = useState(100);
+  const [step1ValidationShown, setStep1ValidationShown] = useState(false);
   const [sampleConversions, setSampleConversions] = useState(15);
   const [sampleTeamSales, setSampleTeamSales] = useState(100000);
   const [calcPreview, setCalcPreview] = useState<any>(null);
@@ -298,9 +299,39 @@ export function OfferGeneratorPage() {
     styling,
   });
 
+  const getMissingCandidateEmploymentFields = () => {
+    const missing: { key: string; label: string }[] = [];
+    if (!candidateId) missing.push({ key: 'candidateId', label: 'Candidate' });
+    if (!employmentType.trim()) missing.push({ key: 'employmentType', label: 'Employment Type' });
+    if (!workMode.trim()) missing.push({ key: 'workMode', label: 'Work Mode' });
+    if (!workLocation.trim()) missing.push({ key: 'workLocation', label: 'Work Location' });
+    if (!joiningDate.trim()) missing.push({ key: 'joiningDate', label: 'Joining / Effective Date' });
+    if (!workingDays.trim()) missing.push({ key: 'workingDays', label: 'Working Days' });
+    if (!workingHours.trim()) missing.push({ key: 'workingHours', label: 'Working Hours / Shift' });
+    if (!reportingManager.trim()) missing.push({ key: 'reportingManager', label: 'Reporting Manager' });
+    if (!reportingAuthority.trim()) missing.push({ key: 'reportingAuthority', label: 'Reporting Authority' });
+    if (!probationPeriod.trim()) missing.push({ key: 'probationPeriod', label: 'Probation Period' });
+    if (!noticePeriod.trim()) missing.push({ key: 'noticePeriod', label: 'Notice Period' });
+    if (!subjectLine.trim()) missing.push({ key: 'subjectLine', label: 'Offer Subject Line' });
+    if (!introText.trim()) missing.push({ key: 'introText', label: 'Opening Paragraph / Introduction' });
+    return missing;
+  };
+
+  const ensureCandidateEmploymentValid = () => {
+    const missing = getMissingCandidateEmploymentFields();
+    if (missing.length > 0) {
+      setStep1ValidationShown(true);
+      setStep(1);
+      toast.error(
+        `Please fill all required Candidate & Employment fields: ${missing.map((m) => m.label).join(', ')}`
+      );
+      return false;
+    }
+    return true;
+  };
+
   const refreshPreview = async () => {
-    if (!candidateId) {
-      toast.error('Please select a candidate before previewing');
+    if (!ensureCandidateEmploymentValid()) {
       return;
     }
     try {
@@ -333,7 +364,9 @@ export function OfferGeneratorPage() {
 
   const saveDraftMut = useMutation({
     mutationFn: async (submitAfter: boolean) => {
-      if (!candidateId) throw new Error('Select a candidate first');
+      if (!ensureCandidateEmploymentValid()) {
+        throw new Error('VALIDATION_BLOCKED');
+      }
       const payload = buildOfferPayload();
       const saved = editOfferId
         ? (await offerApi.update(editOfferId, payload)).data.data
@@ -347,7 +380,10 @@ export function OfferGeneratorPage() {
       toast.success(submitAfter ? `Offer ${saved.offerNumber} submitted for approval!` : `Draft ${saved.offerNumber} saved`);
       navigate(`/offers/${saved.id}`);
     },
-    onError: (err) => toast.error(getErrorMessage(err)),
+    onError: (err) => {
+      if (err instanceof Error && err.message === 'VALIDATION_BLOCKED') return;
+      toast.error(getErrorMessage(err));
+    },
   });
 
   const theme = getDepartmentTheme(activeDept?.code);
@@ -429,6 +465,7 @@ export function OfferGeneratorPage() {
             key={label}
             type="button"
             onClick={() => {
+              if (idx > 1 && !ensureCandidateEmploymentValid()) return;
               setStep(idx);
               if (idx === 5 && candidateId) refreshPreview();
             }}
@@ -525,14 +562,20 @@ export function OfferGeneratorPage() {
       {/* Step 1: Candidate & Employment Details */}
       {step === 1 && (
         <Card>
-          <CardHeader><CardTitle>Step 3 &amp; 4: Candidate &amp; Employment Configuration</CardTitle></CardHeader>
+          <CardHeader>
+            <CardTitle>Step 3 &amp; 4: Candidate &amp; Employment Configuration</CardTitle>
+            <p className="text-xs text-slate-500 mt-1">
+              All fields marked with <span className="text-red-500 font-semibold">*</span> are mandatory. Only Offer Expiry Date is optional.
+            </p>
+          </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="relative">
-                <Label>Select or Enter Candidate Name *</Label>
+                <Label>Select or Enter Candidate Name <span className="text-red-500">*</span></Label>
                 <div className="relative mt-1">
                   <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400 pointer-events-none" />
                   <Input
+                    required
                     value={candidateSearch}
                     onFocus={() => {
                       setCandidateDropdownOpen(true);
@@ -546,7 +589,7 @@ export function OfferGeneratorPage() {
                       if (candidateId) setCandidateId(0);
                     }}
                     placeholder="Type candidate name, email, or NEX ID..."
-                    className="pl-9 pr-9"
+                    className={`pl-9 pr-9 ${step1ValidationShown && !candidateId ? 'border-red-500 focus-visible:ring-red-500' : ''}`}
                   />
                   {(candidateSearch || candidateId > 0) && (
                     <button
@@ -665,8 +708,13 @@ export function OfferGeneratorPage() {
                 )}
               </div>
               <div>
-                <Label>Employment Type</Label>
-                <Select value={employmentType} onChange={(e) => setEmploymentType(e.target.value)}>
+                <Label>Employment Type <span className="text-red-500">*</span></Label>
+                <Select
+                  required
+                  value={employmentType}
+                  onChange={(e) => setEmploymentType(e.target.value)}
+                  className={step1ValidationShown && !employmentType.trim() ? 'border-red-500' : ''}
+                >
                   <option value="Full-Time">Full-Time</option>
                   <option value="Full-Time and Trainee">Full-Time and Trainee</option>
                   <option value="Trainee">Trainee</option>
@@ -678,19 +726,58 @@ export function OfferGeneratorPage() {
                   <option value="Contract">Contract</option>
                 </Select>
               </div>
-              <div><Label>Work Mode</Label><Input value={workMode} onChange={(e) => setWorkMode(e.target.value)} /></div>
-              <div><Label>Work Location</Label><Input value={workLocation} onChange={(e) => setWorkLocation(e.target.value)} /></div>
-              <div><Label>Joining / Effective Date</Label><Input type="date" value={joiningDate} onChange={(e) => setJoiningDate(e.target.value)} /></div>
-              <div><Label>Offer Expiry Date</Label><Input type="date" value={expiryDate} onChange={(e) => setExpiryDate(e.target.value)} /></div>
-              <div><Label>Working Days</Label><Input value={workingDays} onChange={(e) => setWorkingDays(e.target.value)} /></div>
-              <div><Label>Working Hours / Shift</Label><Input value={workingHours} onChange={(e) => setWorkingHours(e.target.value)} /></div>
-              <div><Label>Reporting Manager</Label><Input value={reportingManager} onChange={(e) => setReportingManager(e.target.value)} /></div>
-              <div><Label>Reporting Authority</Label><Input value={reportingAuthority} onChange={(e) => setReportingAuthority(e.target.value)} /></div>
-              <div><Label>Probation Period</Label><Input value={probationPeriod} onChange={(e) => setProbationPeriod(e.target.value)} /></div>
-              <div><Label>Notice Period</Label><Input value={noticePeriod} onChange={(e) => setNoticePeriod(e.target.value)} /></div>
+              <div>
+                <Label>Work Mode <span className="text-red-500">*</span></Label>
+                <Input required value={workMode} onChange={(e) => setWorkMode(e.target.value)} className={step1ValidationShown && !workMode.trim() ? 'border-red-500' : ''} />
+              </div>
+              <div>
+                <Label>Work Location <span className="text-red-500">*</span></Label>
+                <Input required value={workLocation} onChange={(e) => setWorkLocation(e.target.value)} className={step1ValidationShown && !workLocation.trim() ? 'border-red-500' : ''} />
+              </div>
+              <div>
+                <Label>Joining / Effective Date <span className="text-red-500">*</span></Label>
+                <Input required type="date" value={joiningDate} onChange={(e) => setJoiningDate(e.target.value)} className={step1ValidationShown && !joiningDate.trim() ? 'border-red-500' : ''} />
+                {step1ValidationShown && !joiningDate.trim() && <p className="text-[11px] text-red-600 mt-1">Joining / Effective Date is required</p>}
+              </div>
+              <div>
+                <Label>Offer Expiry Date <span className="text-xs font-normal text-slate-400">(Optional)</span></Label>
+                <Input type="date" value={expiryDate} onChange={(e) => setExpiryDate(e.target.value)} />
+              </div>
+              <div>
+                <Label>Working Days <span className="text-red-500">*</span></Label>
+                <Input required value={workingDays} onChange={(e) => setWorkingDays(e.target.value)} className={step1ValidationShown && !workingDays.trim() ? 'border-red-500' : ''} />
+              </div>
+              <div>
+                <Label>Working Hours / Shift <span className="text-red-500">*</span></Label>
+                <Input required value={workingHours} onChange={(e) => setWorkingHours(e.target.value)} className={step1ValidationShown && !workingHours.trim() ? 'border-red-500' : ''} />
+              </div>
+              <div>
+                <Label>Reporting Manager <span className="text-red-500">*</span></Label>
+                <Input required value={reportingManager} onChange={(e) => setReportingManager(e.target.value)} placeholder="e.g. Engineering Lead / HR Manager" className={step1ValidationShown && !reportingManager.trim() ? 'border-red-500' : ''} />
+                {step1ValidationShown && !reportingManager.trim() && <p className="text-[11px] text-red-600 mt-1">Reporting Manager is required</p>}
+              </div>
+              <div>
+                <Label>Reporting Authority <span className="text-red-500">*</span></Label>
+                <Input required value={reportingAuthority} onChange={(e) => setReportingAuthority(e.target.value)} placeholder="e.g. Head of Operations / CTO" className={step1ValidationShown && !reportingAuthority.trim() ? 'border-red-500' : ''} />
+                {step1ValidationShown && !reportingAuthority.trim() && <p className="text-[11px] text-red-600 mt-1">Reporting Authority is required</p>}
+              </div>
+              <div>
+                <Label>Probation Period <span className="text-red-500">*</span></Label>
+                <Input required value={probationPeriod} onChange={(e) => setProbationPeriod(e.target.value)} className={step1ValidationShown && !probationPeriod.trim() ? 'border-red-500' : ''} />
+              </div>
+              <div>
+                <Label>Notice Period <span className="text-red-500">*</span></Label>
+                <Input required value={noticePeriod} onChange={(e) => setNoticePeriod(e.target.value)} className={step1ValidationShown && !noticePeriod.trim() ? 'border-red-500' : ''} />
+              </div>
             </div>
-            <div><Label>Offer Subject Line</Label><Input value={subjectLine} onChange={(e) => setSubjectLine(e.target.value)} /></div>
-            <div><Label>Opening Paragraph / Introduction</Label><Textarea value={introText} onChange={(e) => setIntroText(e.target.value)} /></div>
+            <div>
+              <Label>Offer Subject Line <span className="text-red-500">*</span></Label>
+              <Input required value={subjectLine} onChange={(e) => setSubjectLine(e.target.value)} className={step1ValidationShown && !subjectLine.trim() ? 'border-red-500' : ''} />
+            </div>
+            <div>
+              <Label>Opening Paragraph / Introduction <span className="text-red-500">*</span></Label>
+              <Textarea required value={introText} onChange={(e) => setIntroText(e.target.value)} className={step1ValidationShown && !introText.trim() ? 'border-red-500' : ''} />
+            </div>
           </CardContent>
         </Card>
       )}
@@ -1221,6 +1308,7 @@ export function OfferGeneratorPage() {
         {step < STEPS.length - 1 && (
           <Button
             onClick={() => {
+              if (step === 1 && !ensureCandidateEmploymentValid()) return;
               const next = step + 1;
               setStep(next);
               if (next === 5 && candidateId) refreshPreview();
